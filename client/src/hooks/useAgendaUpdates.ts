@@ -11,18 +11,15 @@ export function useAgendaUpdates(barbershopId: string, onNewAppointment: () => v
   useEffect(() => {
     if (!barbershopId) return;
 
-    const checkForNewAppointments = async () => {
+    const checkForNewAppointments = () => {
       try {
-        // Fetch latest appointments from server
-        const response = await fetch("/api/appointments");
-        if (!response.ok) return;
+        // Get appointments from localStorage (where they're actually stored)
+        const stored = localStorage.getItem("barberpro-storage-v4");
+        if (!stored) return;
 
-        const data = await response.json();
-        const appointments: any[] = data.appointments || [];
+        const data = JSON.parse(stored);
+        const appointments: any[] = data.state?.appointments || [];
         const newIds = appointments.map((a: any): string => a.id);
-
-        // Update store with fresh data
-        setAppointments(appointments);
 
         // Initialize on first run - just store current state
         if (!isInitializedRef.current) {
