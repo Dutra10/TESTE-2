@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useStore, AppointmentStatus } from "@/lib/store";
 import BarberLayout from "@/components/layout/BarberLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -18,6 +18,13 @@ import {
   DropdownMenuLabel, 
   DropdownMenuTrigger 
 } from "@/components/ui/dropdown-menu";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { format, parseISO, isToday, isTomorrow, isPast } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { MoreHorizontal, Check, X, Clock, CheckCircle2, Bell } from "lucide-react";
@@ -29,6 +36,9 @@ export default function BarberAgenda() {
   const { appointments, services, updateAppointmentStatus, getClientNameById, currentUser } = useStore();
   const [updateCounter, setUpdateCounter] = useState(0);
   const [showNotificationPulse, setShowNotificationPulse] = useState(false);
+  const [showNotificationModal, setShowNotificationModal] = useState(false);
+  const [lastNewAppointment, setLastNewAppointment] = useState<any>(null);
+  const [previousAppointmentsCount, setPreviousAppointmentsCount] = useState(0);
 
   const handleNewAppointment = useCallback(() => {
     // Trigger a re-render by updating counter
@@ -37,6 +47,20 @@ export default function BarberAgenda() {
     setShowNotificationPulse(true);
     setTimeout(() => setShowNotificationPulse(false), 1000);
   }, []);
+
+  // Track new appointments for modal
+  useEffect(() => {
+    const newCount = appointments.length;
+    if (newCount > previousAppointmentsCount && newCount > 0) {
+      // Find the newest appointment
+      const newest = [...appointments].sort((a, b) => 
+        new Date(b.date).getTime() - new Date(a.date).getTime()
+      )[0];
+      setLastNewAppointment(newest);
+      setShowNotificationModal(true);
+      setPreviousAppointmentsCount(newCount);
+    }
+  }, [appointments, previousAppointmentsCount]);
 
   // Connect to WebSocket for real-time updates
   useAgendaUpdates(currentUser?.barbershopId || "", handleNewAppointment);
@@ -128,7 +152,10 @@ export default function BarberAgenda() {
           </div>
           
           {/* Notification Bell */}
-          <div className="relative">
+          <button
+            onClick={() => setShowNotificationModal(true)}
+            className="flex flex-col items-center gap-2 cursor-pointer hover:opacity-80 transition-opacity"
+          >
             <div className={`relative ${showNotificationPulse ? 'animate-pulse' : ''}`}>
               <Bell className="h-8 w-8 text-yellow-500" strokeWidth={2} />
               {pendingCount > 0 && (
@@ -137,8 +164,8 @@ export default function BarberAgenda() {
                 </span>
               )}
             </div>
-            <p className="text-xs text-muted-foreground mt-1 text-center">Notificações</p>
-          </div>
+            <p className="text-xs text-muted-foreground">Notificações</p>
+          </button>
         </div>
 
         <Tabs defaultValue="upcoming" className="space-y-4">
@@ -262,6 +289,78 @@ export default function BarberAgenda() {
             </Card>
           </TabsContent>
         </Tabs>
+
+        {/* Notification Modal */}
+        <Dialog open={showNotificationModal} onOpenChange={setShowNotificationModal}>
+          <DialogContent className="bg-card border-white/10">
+            <DialogHeader>
+              <DialogTitle className="text-2xl text-white">🔔 NOVO AGENDAMENTO!</DialogTitle>
+              <DialogDescription className="text-base text-muted-foreground">
+                Você tem uma nova reserva
+              </DialogDescription>
+            </DialogHeader>
+            
+            {lastNewAppointment && (
+              <div className="space-y-4 py-4">
+                <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-lg p-4 space-y-3">
+                  <div>
+                    <p className="text-xs text-muted-foreground">Cliente</p>
+                    <p className="text-lg font-bold text-white">{getClientNameById(lastNewAppointment.clientId)}</p>
+                  </div>
+                  
+                  <div>
+                    <p className="text-xs text-muted-foreground">Serviço</p>
+                    <p className="text-lg font-semibold text-white">
+                      {services
+                        .filter(s => lastNewAppointment.serviceIds.includes(s.id))
+                        .map(s => s.name)
+                        .join(' + ')}
+                    </p>
+                  </div>
+                  
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <p className="text-xs text-muted-foreground">Data</p>
+                      <p className="text-lg font-semibold text-white">
+                        {format(parseISO(lastNewAppointment.date), "dd 'de' MMMM", { locale: ptBR })}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground">Horário</p>
+                      <p className="text-lg font-bold text-yellow-400">
+                        {format(parseISO(lastNewAppointment.date), "HH:mm")}
+                      </p>
+                    </div>
+                  </div>
+                  
+                  <div>
+                    <p className="text-xs text-muted-foreground">Valor</p>
+                    <p className="text-2xl font-bold text-green-400">R$ {lastNewAppointment.price.toFixed(2)}</p>
+                  </div>
+                </div>
+
+                <div className="flex gap-3">
+                  <Button
+                    onClick={() => {
+                      handleStatusChange(lastNewAppointment.id, 'confirmed');
+                      setShowNotificationModal(false);
+                    }}
+                    className="flex-1 bg-green-600 hover:bg-green-700 text-white"
+                  >
+                    <Check className="mr-2 h-4 w-4" /> Confirmar Agora
+                  </Button>
+                  <Button
+                    onClick={() => setShowNotificationModal(false)}
+                    variant="outline"
+                    className="flex-1 border-white/20"
+                  >
+                    Depois
+                  </Button>
+                </div>
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
       </div>
     </BarberLayout>
   );
