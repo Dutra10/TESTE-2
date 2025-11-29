@@ -17,10 +17,15 @@ import { useState } from "react";
 import logoUrl from "@assets/logo_agendei.png";
 
 export default function BarberLayout({ children }: { children: React.ReactNode }) {
-  const [location] = useLocation();
+  const [location, setLocation] = useLocation();
   const logout = useStore((state) => state.logout);
   const isMobile = useIsMobile();
   const [open, setOpen] = useState(false);
+
+  const handleLogout = () => {
+    logout();
+    setLocation("/auth");
+  };
 
   const navItems = [
     { label: "Dashboard", icon: LayoutDashboard, href: "/barber/dashboard" },
@@ -60,7 +65,7 @@ export default function BarberLayout({ children }: { children: React.ReactNode }
         <Button 
           variant="ghost" 
           className="w-full justify-start gap-2 text-muted-foreground hover:text-destructive"
-          onClick={() => logout()}
+          onClick={handleLogout}
         >
           <LogOut className="h-4 w-4" />
           Sair

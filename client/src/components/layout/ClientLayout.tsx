@@ -6,9 +6,14 @@ import { Button } from "@/components/ui/button";
 import logoUrl from "@assets/logo_agendei.png";
 
 export default function ClientLayout({ children }: { children: React.ReactNode }) {
-  const [location] = useLocation();
+  const [location, setLocation] = useLocation();
   const logout = useStore((state) => state.logout);
   const currentUser = useStore((state) => state.currentUser);
+
+  const handleLogout = () => {
+    logout();
+    setLocation("/auth");
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -31,7 +36,7 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
                   <span className="hidden text-sm font-medium text-muted-foreground md:inline-block">
                     {currentUser.name}
                   </span>
-                  <Button variant="ghost" size="icon" onClick={() => logout()} title="Sair">
+                  <Button variant="ghost" size="icon" onClick={handleLogout} title="Sair">
                     <LogOut className="h-4 w-4" />
                   </Button>
                 </div>
