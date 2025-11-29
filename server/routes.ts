@@ -74,14 +74,14 @@ export async function registerRoutes(
     }
   });
 
-  // GET /api/appointments - Get all appointments (optionally filtered by barbershop)
+  // GET /api/appointments - Get all PENDING appointments (optionally filtered by barbershop)
   app.get("/api/appointments", (req, res) => {
     try {
       const barbershopId = req.query.barbershopId as string;
       
-      let appointments = appointmentsStore;
+      let appointments = appointmentsStore.filter(a => a.status === "pending");
       if (barbershopId) {
-        appointments = appointmentsStore.filter(a => a.barbershopId === barbershopId);
+        appointments = appointments.filter(a => a.barbershopId === barbershopId);
       }
       
       res.json({ appointments });
