@@ -39,6 +39,7 @@ export default function BarberAgenda() {
   const [showNotificationModal, setShowNotificationModal] = useState(false);
   const [lastNewAppointment, setLastNewAppointment] = useState<any>(null);
   const [previousAppointmentsCount, setPreviousAppointmentsCount] = useState(0);
+  const [shownNotificationIds, setShownNotificationIds] = useState<Set<string>>(new Set());
 
   const handleNewAppointment = useCallback(() => {
     // Trigger a re-render by updating counter
@@ -61,6 +62,19 @@ export default function BarberAgenda() {
       setPreviousAppointmentsCount(newCount);
     }
   }, [appointments, previousAppointmentsCount]);
+
+  // Mark pending appointments as shown when modal closes
+  const handleNotificationModalClose = (open: boolean) => {
+    if (!open) {
+      // Mark all pending appointments as shown
+      const pendingIds = new Set(shownNotificationIds);
+      appointments
+        .filter(a => a.status === 'pending')
+        .forEach(a => pendingIds.add(a.id));
+      setShownNotificationIds(pendingIds);
+    }
+    setShowNotificationModal(open);
+  };
 
   // Connect to WebSocket for real-time updates
   useAgendaUpdates(currentUser?.barbershopId || "", handleNewAppointment);
@@ -303,7 +317,7 @@ export default function BarberAgenda() {
         </Tabs>
 
         {/* Notification Modal - All Pending Appointments */}
-        <Dialog open={showNotificationModal} onOpenChange={setShowNotificationModal}>
+        <Dialog open={showNotificationModal} onOpenChange={handleNotificationModalClose}>
           <DialogContent className="bg-card border-white/10 max-w-2xl max-h-[80vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle className="text-2xl text-white">🔔 NOTIFICAÇÕES</DialogTitle>
@@ -315,7 +329,7 @@ export default function BarberAgenda() {
             {pendingCount > 0 ? (
               <div className="space-y-3 py-4">
                 {sortedAppointments
-                  .filter(app => app.status === 'pending')
+                  .filter(app => app.status === 'pending' && !shownNotificationIds.has(app.id))
                   .map((app) => (
                     <div key={app.id} className="bg-yellow-500/10 border border-yellow-500/30 rounded-lg p-4 space-y-3">
                       <div className="grid grid-cols-2 gap-4">
