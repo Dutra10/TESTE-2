@@ -126,6 +126,7 @@ interface RegisteredAccount {
   name: string;
   role: UserRole;
   shopName?: string; // For barbers
+  barbershopId?: string; // For barbers - links to their barbershop
 }
 
 interface AppState {
@@ -166,12 +167,36 @@ export const useStore = create<AppState>()(
       registeredAccounts: [],
 
       registerAccount: (account) => {
-        const { registeredAccounts } = get();
+        const { registeredAccounts, barbershops } = get();
         if (registeredAccounts.some(a => a.email === account.email)) {
           return false; // Email already exists
         }
+
+        let barbershopId = undefined;
+        
+        // If registering a barber, create an empty barbershop for them
+        if (account.role === 'barber') {
+          const newBarbershopId = 'shop-' + Math.random().toString(36).substr(2, 9);
+          const newBarbershop: Barbershop = {
+            id: newBarbershopId,
+            name: account.shopName || 'Minha Barbearia',
+            slug: (account.shopName || 'barbearia').toLowerCase().replace(/\s+/g, '-'),
+            ownerId: 'barber-' + Math.random().toString(36).substr(2, 9),
+            phone: '',
+            address: '',
+            description: '',
+          };
+          
+          set((state) => ({
+            barbershops: [...state.barbershops, newBarbershop]
+          }));
+          
+          barbershopId = newBarbershopId;
+        }
+
+        const accountWithShop = { ...account, barbershopId };
         set((state) => ({
-          registeredAccounts: [...state.registeredAccounts, account]
+          registeredAccounts: [...state.registeredAccounts, accountWithShop]
         }));
         return true;
       },
@@ -186,11 +211,11 @@ export const useStore = create<AppState>()(
 
         set({
           currentUser: {
-            id: MOCK_BARBER_ID,
+            id: 'barber-' + Math.random().toString(36).substr(2, 9),
             name: account.name,
             email,
             role: 'barber',
-            barbershopId: MOCK_BARBERSHOP_ID,
+            barbershopId: account.barbershopId,
           },
         });
         return true;
