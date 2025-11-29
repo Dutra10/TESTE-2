@@ -16,10 +16,10 @@ export default function AuthPage() {
   const { loginAsBarber, loginAsClient } = useStore();
   const { toast } = useToast();
   
-  const [barberEmail, setBarberEmail] = useState("barbeiro@exemplo.com");
-  const [barberPassword, setBarberPassword] = useState("123456");
-  const [clientEmail, setClientEmail] = useState("cliente@exemplo.com");
-  const [clientPassword, setClientPassword] = useState("123456");
+  const [barberEmail, setBarberEmail] = useState("");
+  const [barberPassword, setBarberPassword] = useState("");
+  const [clientEmail, setClientEmail] = useState("");
+  const [clientPassword, setClientPassword] = useState("");
 
   const handleBarberLogin = (e: React.FormEvent) => {
     e.preventDefault();
