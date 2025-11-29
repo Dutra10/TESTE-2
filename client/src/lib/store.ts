@@ -119,7 +119,7 @@ interface AppState {
   toggleService: (id: string) => void;
   deleteService: (id: string) => void;
   
-  addAppointment: (app: Omit<Appointment, 'id' | 'status' | 'price'> & { serviceIds: string[] }) => void;
+  addAppointment: (app: any) => void;
   updateAppointmentStatus: (id: string, status: AppointmentStatus) => void;
   setAppointments: (appointments: Appointment[]) => void;
   syncAppointmentsFromAPI: (barbershopId: string) => Promise<void>;
@@ -262,9 +262,9 @@ export const useStore = create<AppState>()(
 
         const newApp: Appointment = {
           ...app,
-          id: Math.random().toString(36).substr(2, 9),
+          id: app.id || Math.random().toString(36).substr(2, 9),
           status: 'pending',
-          price: totalPrice,
+          price: app.price || totalPrice,
         };
         set((state) => ({ appointments: [...state.appointments, newApp] }));
       },

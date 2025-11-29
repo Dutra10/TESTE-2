@@ -106,13 +106,18 @@ export default function BookingPage() {
 
       if (!response.ok) throw new Error("Erro ao criar agendamento");
 
-      // Also add to local Zustand store for immediate UI update
+      const backendData = await response.json();
+      const createdAppointment = backendData.appointment;
+
+      // Add to local Zustand store with the SAME ID from backend
       addAppointment({
+        id: createdAppointment.id,
         barbershopId: shop.id,
         clientId: currentUser.id,
         serviceIds: selectedServices.map(s => s.id),
         date: appointmentDate.toISOString(),
         notes: "Agendado via site",
+        price: selectedServices.reduce((sum, s) => sum + s.price, 0),
       });
 
       toast({
