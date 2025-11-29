@@ -28,10 +28,14 @@ import { useAgendaUpdates } from "@/hooks/useAgendaUpdates";
 export default function BarberAgenda() {
   const { appointments, services, updateAppointmentStatus, getClientNameById, currentUser } = useStore();
   const [updateCounter, setUpdateCounter] = useState(0);
+  const [showNotificationPulse, setShowNotificationPulse] = useState(false);
 
   const handleNewAppointment = useCallback(() => {
     // Trigger a re-render by updating counter
     setUpdateCounter(prev => prev + 1);
+    // Show pulse animation
+    setShowNotificationPulse(true);
+    setTimeout(() => setShowNotificationPulse(false), 1000);
   }, []);
 
   // Connect to WebSocket for real-time updates
@@ -121,6 +125,19 @@ export default function BarberAgenda() {
           <div>
             <h2 className="text-3xl font-bold tracking-tight text-white font-heading uppercase">Agenda</h2>
             <p className="text-muted-foreground">Gerencie seus agendamentos e atendimentos.</p>
+          </div>
+          
+          {/* Notification Bell */}
+          <div className="relative">
+            <div className={`relative ${showNotificationPulse ? 'animate-pulse' : ''}`}>
+              <Bell className="h-8 w-8 text-yellow-500" strokeWidth={2} />
+              {pendingCount > 0 && (
+                <span className="absolute -top-2 -right-2 flex h-6 w-6 items-center justify-center rounded-full bg-red-500 text-xs font-bold text-white animate-pulse">
+                  {pendingCount}
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-muted-foreground mt-1 text-center">Notificações</p>
           </div>
         </div>
 
