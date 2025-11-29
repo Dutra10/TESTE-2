@@ -60,5 +60,16 @@ export async function registerRoutes(
   // use storage to perform CRUD operations on the storage interface
   // e.g. storage.insertUser(user) or storage.getUserByUsername(username)
 
+  // Get all appointments - return from in-memory store
+  app.get("/api/appointments", (req, res) => {
+    try {
+      // For now, return empty array since storage is in-memory client-side
+      // In production, this would fetch from database
+      res.json({ appointments: [] });
+    } catch (err) {
+      res.status(500).json({ error: "Failed to fetch appointments" });
+    }
+  });
+
   return httpServer;
 }

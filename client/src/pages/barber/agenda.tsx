@@ -39,7 +39,7 @@ export default function BarberAgenda() {
   const [showNotificationModal, setShowNotificationModal] = useState(false);
   const [lastNewAppointment, setLastNewAppointment] = useState<any>(null);
   const [previousAppointmentsCount, setPreviousAppointmentsCount] = useState(0);
-  const [shownNotificationIds, setShownNotificationIds] = useState<Set<string>>(new Set());
+  const [newNotificationAppointments, setNewNotificationAppointments] = useState<string[]>([]);
 
   const handleNewAppointment = useCallback(() => {
     // Trigger a re-render by updating counter
@@ -53,26 +53,21 @@ export default function BarberAgenda() {
   useEffect(() => {
     const newCount = appointments.length;
     if (newCount > previousAppointmentsCount && newCount > 0) {
-      // Find the newest appointment
-      const newest = [...appointments].sort((a, b) => 
-        new Date(b.date).getTime() - new Date(a.date).getTime()
-      )[0];
-      setLastNewAppointment(newest);
-      setShowNotificationModal(true);
+      // Find appointments that are new (not seen before)
+      const newAppts = appointments.filter(a => !newNotificationAppointments.includes(a.id));
+      
+      if (newAppts.length > 0) {
+        // Add these to the new notification list
+        setNewNotificationAppointments(prev => [...prev, ...newAppts.map(a => a.id)]);
+        setShowNotificationModal(true);
+      }
+      
       setPreviousAppointmentsCount(newCount);
     }
-  }, [appointments, previousAppointmentsCount]);
+  }, [appointments, previousAppointmentsCount, newNotificationAppointments]);
 
-  // Mark pending appointments as shown when modal closes
+  // Close modal handler
   const handleNotificationModalClose = (open: boolean) => {
-    if (!open) {
-      // Mark all pending appointments as shown
-      const pendingIds = new Set(shownNotificationIds);
-      appointments
-        .filter(a => a.status === 'pending')
-        .forEach(a => pendingIds.add(a.id));
-      setShownNotificationIds(pendingIds);
-    }
     setShowNotificationModal(open);
   };
 
@@ -329,7 +324,7 @@ export default function BarberAgenda() {
             {pendingCount > 0 ? (
               <div className="space-y-3 py-4">
                 {sortedAppointments
-                  .filter(app => app.status === 'pending' && !shownNotificationIds.has(app.id))
+                  .filter(app => app.status === 'pending' && newNotificationAppointments.includes(app.id))
                   .map((app) => (
                     <div key={app.id} className="bg-yellow-500/10 border border-yellow-500/30 rounded-lg p-4 space-y-3">
                       <div className="grid grid-cols-2 gap-4">

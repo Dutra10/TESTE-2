@@ -1,22 +1,28 @@
 import { useEffect, useRef } from "react";
+import { useStore } from "@/lib/store";
 
 export function useAgendaUpdates(barbershopId: string, onNewAppointment: () => void) {
   const lastAppointmentCountRef = useRef<number>(0);
   const lastAppointmentIdsRef = useRef<Set<string>>(new Set());
   const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const isInitializedRef = useRef<boolean>(false);
+  const { appointments: storeAppointments, setAppointments } = useStore();
 
   useEffect(() => {
     if (!barbershopId) return;
 
-    const checkForNewAppointments = () => {
+    const checkForNewAppointments = async () => {
       try {
-        const stored = localStorage.getItem("barberpro-storage-v4");
-        if (!stored) return;
+        // Fetch latest appointments from server
+        const response = await fetch("/api/appointments");
+        if (!response.ok) return;
 
-        const data = JSON.parse(stored);
-        const appointments = data.state?.appointments || [];
-        const newIds = appointments.map((a: any) => a.id);
+        const data = await response.json();
+        const appointments: any[] = data.appointments || [];
+        const newIds = appointments.map((a: any): string => a.id);
+
+        // Update store with fresh data
+        setAppointments(appointments);
 
         // Initialize on first run - just store current state
         if (!isInitializedRef.current) {

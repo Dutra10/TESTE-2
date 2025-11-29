@@ -121,6 +121,7 @@ interface AppState {
   
   addAppointment: (app: Omit<Appointment, 'id' | 'status' | 'price'> & { serviceIds: string[] }) => void;
   updateAppointmentStatus: (id: string, status: AppointmentStatus) => void;
+  setAppointments: (appointments: Appointment[]) => void;
   
   addExpense: (exp: Omit<Expense, 'id' | 'barbershopId'>) => void;
   deleteExpense: (id: string) => void;
@@ -273,6 +274,10 @@ export const useStore = create<AppState>()(
             a.id === id ? { ...a, status } : a
           ),
         }));
+      },
+
+      setAppointments: (appointments) => {
+        set({ appointments });
       },
 
       addExpense: (exp) => {
