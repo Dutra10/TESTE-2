@@ -3,6 +3,10 @@ import { createServer, type Server } from "http";
 import { WebSocketServer } from "ws";
 import { storage } from "./storage";
 
+// In-memory store for appointments (acts as server-side state)
+const appointmentsStore: any[] = [];
+let appointmentIdCounter = 0;
+
 // Store connected clients per barbershop
 const barberConnections = new Map<string, Set<any>>();
 
@@ -54,20 +58,53 @@ export async function registerRoutes(
     }
   };
 
-  // put application routes here
-  // prefix all routes with /api
+  // POST /api/appointments - Create new appointment
+  app.post("/api/appointments", (req, res) => {
+    try {
+      const appointment = req.body;
+      appointment.id = appointment.id || `app-${++appointmentIdCounter}`;
+      appointment.status = appointment.status || "pending";
+      
+      appointmentsStore.push(appointment);
+      console.log("📝 New appointment created:", appointment.id);
+      
+      res.json({ success: true, appointment });
+    } catch (err) {
+      res.status(500).json({ error: "Failed to create appointment" });
+    }
+  });
 
-  // use storage to perform CRUD operations on the storage interface
-  // e.g. storage.insertUser(user) or storage.getUserByUsername(username)
-
-  // Get all appointments - return from in-memory store
+  // GET /api/appointments - Get all appointments (optionally filtered by barbershop)
   app.get("/api/appointments", (req, res) => {
     try {
-      // For now, return empty array since storage is in-memory client-side
-      // In production, this would fetch from database
-      res.json({ appointments: [] });
+      const barbershopId = req.query.barbershopId as string;
+      
+      let appointments = appointmentsStore;
+      if (barbershopId) {
+        appointments = appointmentsStore.filter(a => a.barbershopId === barbershopId);
+      }
+      
+      res.json({ appointments });
     } catch (err) {
       res.status(500).json({ error: "Failed to fetch appointments" });
+    }
+  });
+
+  // PUT /api/appointments/:id - Update appointment status
+  app.put("/api/appointments/:id", (req, res) => {
+    try {
+      const { id } = req.params;
+      const { status } = req.body;
+      
+      const appointment = appointmentsStore.find(a => a.id === id);
+      if (!appointment) {
+        return res.status(404).json({ error: "Appointment not found" });
+      }
+      
+      appointment.status = status;
+      res.json({ success: true, appointment });
+    } catch (err) {
+      res.status(500).json({ error: "Failed to update appointment" });
     }
   });
 

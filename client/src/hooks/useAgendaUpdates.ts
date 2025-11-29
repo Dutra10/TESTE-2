@@ -1,29 +1,48 @@
 import { useEffect, useRef } from "react";
-import { useStore } from "@/lib/store";
 
 export function useAgendaUpdates(barbershopId: string, onNewAppointment: () => void) {
-  const appointments = useStore((state) => state.appointments);
+  const lastAppointmentCountRef = useRef<number>(0);
   const lastAppointmentIdsRef = useRef<Set<string>>(new Set());
-  const isInitializedRef = useRef<boolean>(false);
+  const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
-    // Initialize on first run
-    if (!isInitializedRef.current) {
-      appointments.forEach((a) => lastAppointmentIdsRef.current.add(a.id));
-      isInitializedRef.current = true;
-      return;
-    }
+    if (!barbershopId) return;
 
-    // Check for new appointments
-    const newAppointments = appointments.filter((a) => !lastAppointmentIdsRef.current.has(a.id));
-    
-    if (newAppointments.length > 0) {
-      console.log("🔔 Novo agendamento detectado!");
-      newAppointments.forEach((a) => lastAppointmentIdsRef.current.add(a.id));
-      playNotificationSound();
-      onNewAppointment();
-    }
-  }, [appointments, onNewAppointment]);
+    const pollAppointments = async () => {
+      try {
+        const response = await fetch(`/api/appointments?barbershopId=${barbershopId}`);
+        const data = await response.json();
+        const appointments = data.appointments || [];
+
+        // Check for new appointments
+        let hasNewAppointment = false;
+        const newAppointments = appointments.filter((a: any) => !lastAppointmentIdsRef.current.has(a.id));
+        
+        if (newAppointments.length > 0) {
+          console.log("🔔 Novo agendamento detectado via API!");
+          newAppointments.forEach((a: any) => lastAppointmentIdsRef.current.add(a.id));
+          playNotificationSound();
+          onNewAppointment();
+        }
+
+        lastAppointmentCountRef.current = appointments.length;
+      } catch (err) {
+        console.error("Erro ao fazer polling de agendamentos:", err);
+      }
+    };
+
+    // Poll immediately on mount
+    pollAppointments();
+
+    // Then poll every 2 seconds
+    pollingIntervalRef.current = setInterval(pollAppointments, 2000);
+
+    return () => {
+      if (pollingIntervalRef.current) {
+        clearInterval(pollingIntervalRef.current);
+      }
+    };
+  }, [barbershopId, onNewAppointment]);
 }
 
 function playNotificationSound() {

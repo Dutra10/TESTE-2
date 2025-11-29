@@ -71,7 +71,7 @@ export default function BarberAgenda() {
     setShowNotificationModal(open);
   };
 
-  // Connect to WebSocket for real-time updates
+  // Connect to API polling for real-time updates
   useAgendaUpdates(currentUser?.barbershopId || "", handleNewAppointment);
 
   const sortedAppointments = [...appointments].sort((a, b) => 

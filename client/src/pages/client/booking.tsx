@@ -73,7 +73,7 @@ export default function BookingPage() {
   const totalPrice = selectedServices.reduce((sum, s) => sum + s.price, 0);
   const totalDuration = selectedServices.reduce((sum, s) => sum + s.durationMinutes, 0);
 
-  const handleConfirm = () => {
+  const handleConfirm = async () => {
     if (selectedServices.length === 0 || !date || !selectedTime) return;
     
     if (!currentUser) {
@@ -89,21 +89,45 @@ export default function BookingPage() {
     const [hours, minutes] = selectedTime.split(':').map(Number);
     const appointmentDate = setMinutes(setHours(date, hours), minutes);
 
-    // Create single appointment with all selected services
-    addAppointment({
-      barbershopId: shop.id,
-      clientId: currentUser.id,
-      serviceIds: selectedServices.map(s => s.id),
-      date: appointmentDate.toISOString(),
-      notes: "Agendado via site",
-    });
+    try {
+      // Send appointment to backend API
+      const response = await fetch("/api/appointments", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          barbershopId: shop.id,
+          clientId: currentUser.id,
+          serviceIds: selectedServices.map(s => s.id),
+          date: appointmentDate.toISOString(),
+          notes: "Agendado via site",
+          price: selectedServices.reduce((sum, s) => sum + s.price, 0),
+        }),
+      });
 
-    toast({
-      title: "Agendamento Confirmado!",
-      description: `Te esperamos dia ${format(date, 'dd/MM')} às ${selectedTime}.`,
-    });
+      if (!response.ok) throw new Error("Erro ao criar agendamento");
 
-    setLocation("/client/appointments");
+      // Also add to local Zustand store for immediate UI update
+      addAppointment({
+        barbershopId: shop.id,
+        clientId: currentUser.id,
+        serviceIds: selectedServices.map(s => s.id),
+        date: appointmentDate.toISOString(),
+        notes: "Agendado via site",
+      });
+
+      toast({
+        title: "Agendamento Confirmado!",
+        description: `Te esperamos dia ${format(date, 'dd/MM')} às ${selectedTime}.`,
+      });
+
+      setLocation("/client/appointments");
+    } catch (err) {
+      toast({
+        title: "Erro ao confirmar",
+        description: "Houve um problema ao criar o agendamento.",
+        variant: "destructive"
+      });
+    }
   };
 
   return (
