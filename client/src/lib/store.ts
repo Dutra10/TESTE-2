@@ -79,35 +79,7 @@ const INITIAL_BARBERSHOP: Barbershop = {
   description: 'Classic cuts, hot towel shaves, and a premium experience.',
 };
 
-const INITIAL_SERVICES: Service[] = [
-  {
-    id: 's1',
-    barbershopId: MOCK_BARBERSHOP_ID,
-    name: 'Corte Clássico',
-    description: 'Corte de cabelo com tesoura e máquina, acabamento na navalha.',
-    price: 60,
-    durationMinutes: 45,
-    active: true,
-  },
-  {
-    id: 's2',
-    barbershopId: MOCK_BARBERSHOP_ID,
-    name: 'Barba & Toalha Quente',
-    description: 'Barba modelada com ritual de toalha quente e massagem facial.',
-    price: 45,
-    durationMinutes: 30,
-    active: true,
-  },
-  {
-    id: 's3',
-    barbershopId: MOCK_BARBERSHOP_ID,
-    name: 'Combo Royal (Corte + Barba)',
-    description: 'A experiência completa.',
-    price: 95,
-    durationMinutes: 75,
-    active: true,
-  },
-];
+const INITIAL_SERVICES: Service[] = [];
 
 // Generate some mock appointments
 const generateAppointments = (): Appointment[] => {
@@ -160,10 +132,10 @@ export const useStore = create<AppState>()(
   persist(
     (set, get) => ({
       currentUser: null,
-      barbershops: [INITIAL_BARBERSHOP],
-      services: INITIAL_SERVICES,
-      appointments: INITIAL_APPOINTMENTS,
-      expenses: INITIAL_EXPENSES,
+      barbershops: [],
+      services: [],
+      appointments: [],
+      expenses: [],
       registeredAccounts: [],
 
       registerAccount: (account) => {
