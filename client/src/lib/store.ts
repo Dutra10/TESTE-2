@@ -292,7 +292,7 @@ export const useStore = create<AppState>()(
       }
     }),
     {
-      name: 'barberpro-storage',
+      name: 'barberpro-storage-v2',
     }
   )
 );
