@@ -10,10 +10,15 @@ export function serveStatic(app: Express) {
     );
   }
 
-  app.use(express.static(distPath));
+  // First, serve actual static files efficiently
+  app.use(express.static(distPath, {
+    maxAge: "1d",
+    etag: false
+  }));
 
-  // fall through to index.html if the file doesn't exist
+  // Then handle SPA routing - any request that wasn't handled above goes to index.html
   app.use("*", (_req, res) => {
+    res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
     res.sendFile(path.resolve(distPath, "index.html"));
   });
 }
