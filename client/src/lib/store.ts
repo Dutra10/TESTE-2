@@ -122,6 +122,7 @@ interface AppState {
   addAppointment: (app: Omit<Appointment, 'id' | 'status' | 'price'> & { serviceIds: string[] }) => void;
   updateAppointmentStatus: (id: string, status: AppointmentStatus) => void;
   setAppointments: (appointments: Appointment[]) => void;
+  syncAppointmentsFromAPI: (barbershopId: string) => Promise<void>;
   
   addExpense: (exp: Omit<Expense, 'id' | 'barbershopId'>) => void;
   deleteExpense: (id: string) => void;
@@ -278,6 +279,18 @@ export const useStore = create<AppState>()(
 
       setAppointments: (appointments) => {
         set({ appointments });
+      },
+
+      syncAppointmentsFromAPI: async (barbershopId) => {
+        try {
+          const response = await fetch(`/api/appointments?barbershopId=${barbershopId}`);
+          const data = await response.json();
+          if (data.appointments && Array.isArray(data.appointments)) {
+            set({ appointments: data.appointments });
+          }
+        } catch (err) {
+          console.error("Erro ao sincronizar agendamentos:", err);
+        }
       },
 
       addExpense: (exp) => {

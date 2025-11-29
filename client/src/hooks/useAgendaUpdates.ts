@@ -1,9 +1,11 @@
 import { useEffect, useRef } from "react";
+import { useStore } from "@/lib/store";
 
 export function useAgendaUpdates(barbershopId: string, onNewAppointment: () => void) {
   const lastAppointmentCountRef = useRef<number>(0);
   const lastAppointmentIdsRef = useRef<Set<string>>(new Set());
   const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const syncAppointmentsFromAPI = useStore((state) => state.syncAppointmentsFromAPI);
 
   useEffect(() => {
     if (!barbershopId) return;
@@ -15,12 +17,15 @@ export function useAgendaUpdates(barbershopId: string, onNewAppointment: () => v
         const appointments = data.appointments || [];
 
         // Check for new appointments
-        let hasNewAppointment = false;
         const newAppointments = appointments.filter((a: any) => !lastAppointmentIdsRef.current.has(a.id));
         
         if (newAppointments.length > 0) {
           console.log("🔔 Novo agendamento detectado via API!");
           newAppointments.forEach((a: any) => lastAppointmentIdsRef.current.add(a.id));
+          
+          // IMPORTANTE: Sincronizar o Zustand store com todos os agendamentos da API
+          await syncAppointmentsFromAPI(barbershopId);
+          
           playNotificationSound();
           onNewAppointment();
         }
@@ -42,7 +47,7 @@ export function useAgendaUpdates(barbershopId: string, onNewAppointment: () => v
         clearInterval(pollingIntervalRef.current);
       }
     };
-  }, [barbershopId, onNewAppointment]);
+  }, [barbershopId, onNewAppointment, syncAppointmentsFromAPI]);
 }
 
 function playNotificationSound() {

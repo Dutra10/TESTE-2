@@ -120,6 +120,14 @@ export default function BookingPage() {
         description: `Te esperamos dia ${format(date, 'dd/MM')} às ${selectedTime}.`,
       });
 
+      // Refresh barber's appointments list immediately
+      const barberShop = barbershops.find(s => s.id === shop.id);
+      if (barberShop?.ownerId) {
+        setTimeout(() => {
+          window.dispatchEvent(new CustomEvent('appointmentCreated', { detail: { barbershopId: shop.id } }));
+        }, 100);
+      }
+
       setLocation("/client/appointments");
     } catch (err) {
       toast({
