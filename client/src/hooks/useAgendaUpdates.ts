@@ -6,7 +6,6 @@ export function useAgendaUpdates(barbershopId: string, onNewAppointment: () => v
   const lastAppointmentIdsRef = useRef<Set<string>>(new Set());
   const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const isInitializedRef = useRef<boolean>(false);
-  const { appointments: storeAppointments, setAppointments } = useStore();
 
   useEffect(() => {
     if (!barbershopId) return;
@@ -47,9 +46,11 @@ export function useAgendaUpdates(barbershopId: string, onNewAppointment: () => v
 
         // Trigger notification if new appointment found
         if (hasNewAppointment) {
-          console.log("🔔 Novo agendamento detectado!");
+          console.log("🔔 Novo agendamento detectado!", appointments);
           playNotificationSound();
           onNewAppointment();
+        } else {
+          console.log("✅ Verificado localStorage, nenhum novo agendamento");
         }
       } catch (err) {
         console.error("Erro ao verificar agendamentos:", err);
@@ -59,24 +60,10 @@ export function useAgendaUpdates(barbershopId: string, onNewAppointment: () => v
     // Initialize on mount
     checkForNewAppointments();
 
-    // Poll every 2 seconds for new appointments
-    pollingIntervalRef.current = setInterval(checkForNewAppointments, 2000);
-
-    // Also listen for storage events (works between tabs)
-    const handleStorageChange = (e: StorageEvent) => {
-      if (e.key === "barberpro-storage-v4" && e.newValue) {
-        checkForNewAppointments();
-      }
-    };
-
-    window.addEventListener("storage", handleStorageChange);
-
-    return () => {
-      if (pollingIntervalRef.current) {
-        clearInterval(pollingIntervalRef.current);
-      }
-      window.removeEventListener("storage", handleStorageChange);
-    };
+    // Poll every 1 second for new appointments (checks localStorage directly)
+    pollingIntervalRef.current = setInterval(() => {
+      checkForNewAppointments();
+    }, 1000);
   }, [barbershopId, onNewAppointment]);
 }
 
