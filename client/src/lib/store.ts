@@ -120,16 +120,26 @@ const INITIAL_EXPENSES: Expense[] = [];
 
 // --- Store ---
 
+interface RegisteredAccount {
+  email: string;
+  password: string;
+  name: string;
+  role: UserRole;
+  shopName?: string; // For barbers
+}
+
 interface AppState {
   currentUser: User | null;
   barbershops: Barbershop[];
   services: Service[];
   appointments: Appointment[];
   expenses: Expense[];
+  registeredAccounts: RegisteredAccount[];
   
   // Actions
-  loginAsBarber: (email: string) => void;
-  loginAsClient: (email: string) => void;
+  registerAccount: (account: RegisteredAccount) => boolean;
+  loginAsBarber: (email: string, password: string) => boolean;
+  loginAsClient: (email: string, password: string) => boolean;
   logout: () => void;
   
   addService: (service: Omit<Service, 'id' | 'barbershopId'>) => void;
@@ -153,28 +163,56 @@ export const useStore = create<AppState>()(
       services: INITIAL_SERVICES,
       appointments: INITIAL_APPOINTMENTS,
       expenses: INITIAL_EXPENSES,
+      registeredAccounts: [],
 
-      loginAsBarber: (email) => {
+      registerAccount: (account) => {
+        const { registeredAccounts } = get();
+        if (registeredAccounts.some(a => a.email === account.email)) {
+          return false; // Email already exists
+        }
+        set((state) => ({
+          registeredAccounts: [...state.registeredAccounts, account]
+        }));
+        return true;
+      },
+
+      loginAsBarber: (email, password) => {
+        const { registeredAccounts } = get();
+        const account = registeredAccounts.find(a => a.email === email && a.role === 'barber');
+        
+        if (!account || account.password !== password) {
+          return false; // Invalid credentials
+        }
+
         set({
           currentUser: {
             id: MOCK_BARBER_ID,
-            name: 'Barber Owner',
+            name: account.name,
             email,
             role: 'barber',
             barbershopId: MOCK_BARBERSHOP_ID,
           },
         });
+        return true;
       },
 
-      loginAsClient: (email) => {
+      loginAsClient: (email, password) => {
+        const { registeredAccounts } = get();
+        const account = registeredAccounts.find(a => a.email === email && a.role === 'client');
+        
+        if (!account || account.password !== password) {
+          return false; // Invalid credentials
+        }
+
         set({
           currentUser: {
-            id: 'client-logged-in',
-            name: 'John Client',
+            id: 'client-' + Math.random().toString(36).substr(2, 9),
+            name: account.name,
             email,
             role: 'client',
           },
         });
+        return true;
       },
 
       logout: () => set({ currentUser: null }),
