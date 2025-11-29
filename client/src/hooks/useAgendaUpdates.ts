@@ -2,69 +2,28 @@ import { useEffect, useRef } from "react";
 import { useStore } from "@/lib/store";
 
 export function useAgendaUpdates(barbershopId: string, onNewAppointment: () => void) {
-  const lastAppointmentCountRef = useRef<number>(0);
+  const appointments = useStore((state) => state.appointments);
   const lastAppointmentIdsRef = useRef<Set<string>>(new Set());
-  const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const isInitializedRef = useRef<boolean>(false);
 
   useEffect(() => {
-    const checkForNewAppointments = () => {
-      try {
-        // Get appointments from localStorage (where they're actually stored)
-        const stored = localStorage.getItem("barberpro-storage-v4");
-        if (!stored) return;
+    // Initialize on first run
+    if (!isInitializedRef.current) {
+      appointments.forEach((a) => lastAppointmentIdsRef.current.add(a.id));
+      isInitializedRef.current = true;
+      return;
+    }
 
-        const data = JSON.parse(stored);
-        const appointments: any[] = data.state?.appointments || [];
-        const newIds = appointments.map((a: any): string => a.id);
-
-        // Initialize on first run - just store current state
-        if (!isInitializedRef.current) {
-          lastAppointmentCountRef.current = appointments.length;
-          newIds.forEach(id => lastAppointmentIdsRef.current.add(id));
-          isInitializedRef.current = true;
-          return;
-        }
-
-        // Check for new appointments that we haven't seen before
-        let hasNewAppointment = false;
-        for (const id of newIds) {
-          if (!lastAppointmentIdsRef.current.has(id)) {
-            hasNewAppointment = true;
-            lastAppointmentIdsRef.current.add(id);
-          }
-        }
-
-        // Also check if count increased (in case of local changes)
-        const currentCount = appointments.length;
-        if (currentCount > lastAppointmentCountRef.current) {
-          hasNewAppointment = true;
-        }
-        lastAppointmentCountRef.current = currentCount;
-
-        // Trigger notification if new appointment found
-        if (hasNewAppointment) {
-          console.log("🔔 Novo agendamento detectado!");
-          playNotificationSound();
-          onNewAppointment();
-        }
-      } catch (err) {
-        console.error("Erro ao verificar agendamentos:", err);
-      }
-    };
-
-    // Initialize on mount
-    checkForNewAppointments();
-
-    // Poll every 1 second for new appointments (checks localStorage directly)
-    pollingIntervalRef.current = setInterval(checkForNewAppointments, 1000);
-
-    return () => {
-      if (pollingIntervalRef.current) {
-        clearInterval(pollingIntervalRef.current);
-      }
-    };
-  }, [onNewAppointment]);
+    // Check for new appointments
+    const newAppointments = appointments.filter((a) => !lastAppointmentIdsRef.current.has(a.id));
+    
+    if (newAppointments.length > 0) {
+      console.log("🔔 Novo agendamento detectado!");
+      newAppointments.forEach((a) => lastAppointmentIdsRef.current.add(a.id));
+      playNotificationSound();
+      onNewAppointment();
+    }
+  }, [appointments, onNewAppointment]);
 }
 
 function playNotificationSound() {
