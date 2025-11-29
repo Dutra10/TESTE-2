@@ -37,14 +37,24 @@ export default function BarberSettings() {
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    updateBarbershop(formData);
+    
+    // Generate slug if not provided
+    let slug = formData.slug.trim().toLowerCase();
+    if (!slug) {
+      slug = formData.name.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]/g, '');
+    }
+    
+    updateBarbershop({ ...formData, slug });
     toast({
       title: "Configurações salvas",
       description: "As informações da barbearia foram atualizadas.",
     });
   };
 
-  const publicLink = `${window.location.origin}/barbearia/${formData.slug}/agendar`;
+  // Generate public link with slug
+  const slug = formData.slug.trim().toLowerCase() || 
+    formData.name.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]/g, '');
+  const publicLink = `/barbearia/${slug}/agendar`;
 
   return (
     <BarberLayout>
