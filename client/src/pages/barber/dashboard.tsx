@@ -17,7 +17,7 @@ import { ptBR } from "date-fns/locale";
 import { DollarSign, Users, CalendarCheck, TrendingUp, Wallet } from "lucide-react";
 
 export default function BarberDashboard() {
-  const { appointments, expenses, services } = useStore();
+  const { appointments, expenses, services, getClientNameById } = useStore();
 
   // --- Stats Calculation ---
   const today = new Date();
@@ -180,7 +180,7 @@ export default function BarberDashboard() {
                             {format(parseISO(app.date), 'HH:mm')} - {serviceNames}
                           </p>
                           <p className="text-xs text-muted-foreground">
-                            Cliente ID: {app.clientId}
+                            {getClientNameById(app.clientId)} • {format(parseISO(app.date), "dd 'de' MMMM", { locale: ptBR })}
                           </p>
                         </div>
                         <div className="flex items-center gap-2">

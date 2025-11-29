@@ -4,6 +4,7 @@ export function useAgendaUpdates(barbershopId: string, onNewAppointment: () => v
   const lastAppointmentCountRef = useRef<number>(0);
   const lastAppointmentIdsRef = useRef<Set<string>>(new Set());
   const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const isInitializedRef = useRef<boolean>(false);
 
   useEffect(() => {
     if (!barbershopId) return;
@@ -16,6 +17,14 @@ export function useAgendaUpdates(barbershopId: string, onNewAppointment: () => v
         const data = JSON.parse(stored);
         const appointments = data.state?.appointments || [];
         const newIds = appointments.map((a: any) => a.id);
+
+        // Initialize on first run - just store current state
+        if (!isInitializedRef.current) {
+          lastAppointmentCountRef.current = appointments.length;
+          newIds.forEach(id => lastAppointmentIdsRef.current.add(id));
+          isInitializedRef.current = true;
+          return;
+        }
 
         // Check for new appointments that we haven't seen before
         let hasNewAppointment = false;
