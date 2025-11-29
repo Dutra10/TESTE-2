@@ -2,43 +2,67 @@ import { useEffect, useRef } from "react";
 
 export function useAgendaUpdates(barbershopId: string, onNewAppointment: () => void) {
   const lastAppointmentCountRef = useRef<number>(0);
+  const lastAppointmentIdsRef = useRef<Set<string>>(new Set());
+  const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     if (!barbershopId) return;
 
-    // Listen to localStorage changes (appointments are stored there)
-    const handleStorageChange = (e: StorageEvent) => {
-      if (e.key === "barberpro-storage-v4" && e.newValue) {
-        try {
-          const data = JSON.parse(e.newValue);
-          const currentCount = data.state?.appointments?.length || 0;
-          
-          // If new appointment was added
-          if (currentCount > lastAppointmentCountRef.current) {
-            lastAppointmentCountRef.current = currentCount;
-            playNotificationSound();
-            onNewAppointment();
+    const checkForNewAppointments = () => {
+      try {
+        const stored = localStorage.getItem("barberpro-storage-v4");
+        if (!stored) return;
+
+        const data = JSON.parse(stored);
+        const appointments = data.state?.appointments || [];
+        const newIds = appointments.map((a: any) => a.id);
+
+        // Check for new appointments that we haven't seen before
+        let hasNewAppointment = false;
+        for (const id of newIds) {
+          if (!lastAppointmentIdsRef.current.has(id)) {
+            hasNewAppointment = true;
+            lastAppointmentIdsRef.current.add(id);
           }
-        } catch (err) {
-          console.error("Erro ao processar atualização:", err);
         }
+
+        // Also check if count increased (in case of local changes)
+        const currentCount = appointments.length;
+        if (currentCount > lastAppointmentCountRef.current) {
+          hasNewAppointment = true;
+        }
+        lastAppointmentCountRef.current = currentCount;
+
+        // Trigger notification if new appointment found
+        if (hasNewAppointment) {
+          console.log("🔔 Novo agendamento detectado!");
+          playNotificationSound();
+          onNewAppointment();
+        }
+      } catch (err) {
+        console.error("Erro ao verificar agendamentos:", err);
       }
     };
 
-    // Initialize counter
-    const stored = localStorage.getItem("barberpro-storage-v4");
-    if (stored) {
-      try {
-        const data = JSON.parse(stored);
-        lastAppointmentCountRef.current = data.state?.appointments?.length || 0;
-      } catch (e) {
-        console.error("Erro ao inicializar:", e);
+    // Initialize on mount
+    checkForNewAppointments();
+
+    // Poll every 2 seconds for new appointments
+    pollingIntervalRef.current = setInterval(checkForNewAppointments, 2000);
+
+    // Also listen for storage events (works between tabs)
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === "barberpro-storage-v4" && e.newValue) {
+        checkForNewAppointments();
       }
-    }
+    };
 
     window.addEventListener("storage", handleStorageChange);
 
     return () => {
+      if (pollingIntervalRef.current) {
+        clearInterval(pollingIntervalRef.current);
+      }
       window.removeEventListener("storage", handleStorageChange);
     };
   }, [barbershopId, onNewAppointment]);
