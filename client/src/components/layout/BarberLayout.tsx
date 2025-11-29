@@ -35,7 +35,7 @@ export default function BarberLayout({ children }: { children: React.ReactNode }
       <div className="flex h-16 items-center border-b px-6">
         <Link href="/barber/dashboard" className="flex items-center gap-2 font-heading text-xl font-bold tracking-tight text-primary">
           <img src={logoUrl} className="h-8 w-8 object-contain invert" alt="Logo" />
-          BarberPRO
+          Agendei
         </Link>
       </div>
       <div className="flex-1 px-4 py-4">
@@ -92,7 +92,7 @@ export default function BarberLayout({ children }: { children: React.ReactNode }
             </SheetContent>
           </Sheet>
           <div className="flex-1">
-            <h1 className="font-heading text-lg font-bold text-primary">BarberPRO</h1>
+            <h1 className="font-heading text-lg font-bold text-primary">Agendei</h1>
           </div>
         </header>
         

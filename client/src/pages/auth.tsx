@@ -61,7 +61,7 @@ export default function AuthPage() {
           <div className="mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-primary/10 border border-primary/20 shadow-[0_0_30px_-5px_hsl(var(--primary)/0.3)]">
              <img src={logoUrl} className="h-12 w-12 object-contain invert" alt="Logo" />
           </div>
-          <h1 className="font-heading text-4xl font-bold text-white tracking-wide">BarberPRO</h1>
+          <h1 className="font-heading text-4xl font-bold text-white tracking-wide">Agendei</h1>
           <p className="mt-2 text-muted-foreground">Sistema de gestão premium para barbearias</p>
         </div>
 

@@ -16,7 +16,7 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
         <div className="container mx-auto flex h-16 items-center justify-between px-4">
           <Link href="/client/dashboard" className="flex items-center gap-2 font-heading text-xl font-bold tracking-tight text-primary">
              <img src={logoUrl} className="h-8 w-8 object-contain invert" alt="Logo" />
-             BarberPRO
+             Agendei
           </Link>
           
           <nav className="flex items-center gap-4">
