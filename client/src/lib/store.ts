@@ -47,10 +47,10 @@ export interface Appointment {
   id: string;
   barbershopId: string;
   clientId: string;
-  serviceId: string;
+  serviceIds: string[]; // Multiple services in one appointment
   date: string; // ISO string
   status: AppointmentStatus;
-  price: number; // Price at time of booking
+  price: number; // Total price for all services
   notes?: string;
 }
 
@@ -119,7 +119,7 @@ interface AppState {
   toggleService: (id: string) => void;
   deleteService: (id: string) => void;
   
-  addAppointment: (app: Omit<Appointment, 'id' | 'status' | 'price'>) => void;
+  addAppointment: (app: Omit<Appointment, 'id' | 'status' | 'price'> & { serviceIds: string[] }) => void;
   updateAppointmentStatus: (id: string, status: AppointmentStatus) => void;
   
   addExpense: (exp: Omit<Expense, 'id' | 'barbershopId'>) => void;
@@ -250,14 +250,17 @@ export const useStore = create<AppState>()(
       },
 
       addAppointment: (app) => {
-        const service = get().services.find(s => s.id === app.serviceId);
-        if (!service) return;
+        // Calculate total price from all selected services
+        const selectedServices = get().services.filter(s => app.serviceIds.includes(s.id));
+        if (selectedServices.length === 0) return;
+        
+        const totalPrice = selectedServices.reduce((sum, s) => sum + s.price, 0);
 
         const newApp: Appointment = {
           ...app,
           id: Math.random().toString(36).substr(2, 9),
           status: 'pending',
-          price: service.price,
+          price: totalPrice,
         };
         set((state) => ({ appointments: [...state.appointments, newApp] }));
       },
@@ -300,7 +303,7 @@ export const useStore = create<AppState>()(
       }
     }),
     {
-      name: 'barberpro-storage-v3',
+      name: 'barberpro-storage-v4',
     }
   )
 );

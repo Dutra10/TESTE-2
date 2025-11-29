@@ -171,12 +171,13 @@ export default function BarberDashboard() {
                   <p className="text-muted-foreground text-sm">Nenhum agendamento para hoje.</p>
                 ) : (
                   todayAppointments.map((app, i) => {
-                    const serviceName = services.find(s => s.id === app.serviceId)?.name || 'Serviço';
+                    const appointmentServices = services.filter(s => app.serviceIds.includes(s.id));
+                    const serviceNames = appointmentServices.map(s => s.name).join(' + ') || 'Serviço';
                     return (
                       <div key={i} className="flex items-center justify-between border-l-2 border-primary pl-4">
                         <div className="space-y-1">
                           <p className="text-sm font-medium leading-none text-white">
-                            {format(parseISO(app.date), 'HH:mm')} - {serviceName}
+                            {format(parseISO(app.date), 'HH:mm')} - {serviceNames}
                           </p>
                           <p className="text-xs text-muted-foreground">
                             Cliente ID: {app.clientId}

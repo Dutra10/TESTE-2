@@ -45,7 +45,8 @@ export default function BarberAgenda() {
   };
 
   const AppointmentRow = ({ app }: { app: any }) => {
-    const service = services.find(s => s.id === app.serviceId);
+    const appointmentServices = services.filter(s => app.serviceIds.includes(s.id));
+    const serviceNames = appointmentServices.map(s => s.name).join(' + ') || 'Serviço removido';
     const date = parseISO(app.date);
     
     return (
@@ -59,7 +60,7 @@ export default function BarberAgenda() {
         <TableCell className="text-lg font-bold font-heading">{format(date, "HH:mm")}</TableCell>
         <TableCell>
           <div className="flex flex-col">
-            <span className="font-medium text-white">{service?.name || 'Serviço removido'}</span>
+            <span className="font-medium text-white">{serviceNames}</span>
             <span className="text-xs text-muted-foreground">R$ {app.price.toFixed(2)}</span>
           </div>
         </TableCell>

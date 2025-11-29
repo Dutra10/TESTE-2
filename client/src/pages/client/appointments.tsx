@@ -46,7 +46,8 @@ export default function ClientAppointments() {
             </Card>
           ) : (
             myAppointments.map((app) => {
-              const service = services.find(s => s.id === app.serviceId);
+              const appointmentServices = services.filter(s => app.serviceIds.includes(s.id));
+              const serviceNames = appointmentServices.map(s => s.name).join(' + ');
               const shop = barbershops.find(s => s.id === app.barbershopId);
               const date = parseISO(app.date);
               const isPastDate = isPast(date);
@@ -58,7 +59,7 @@ export default function ClientAppointments() {
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">
                           <h3 className="font-heading text-xl font-bold text-white">
-                            {service?.name || "Serviço"}
+                            {serviceNames || "Serviço"}
                           </h3>
                           <Badge variant={
                             app.status === 'confirmed' ? 'default' : 

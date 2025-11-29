@@ -88,15 +88,13 @@ export default function BookingPage() {
     const [hours, minutes] = selectedTime.split(':').map(Number);
     const appointmentDate = setMinutes(setHours(date, hours), minutes);
 
-    // Create one appointment per selected service
-    selectedServices.forEach(service => {
-      addAppointment({
-        barbershopId: shop.id,
-        clientId: currentUser.id,
-        serviceId: service.id,
-        date: appointmentDate.toISOString(),
-        notes: "Agendado via site",
-      });
+    // Create single appointment with all selected services
+    addAppointment({
+      barbershopId: shop.id,
+      clientId: currentUser.id,
+      serviceIds: selectedServices.map(s => s.id),
+      date: appointmentDate.toISOString(),
+      notes: "Agendado via site",
     });
 
     toast({
