@@ -1,0 +1,221 @@
+import { useStore, AppointmentStatus } from "@/lib/store";
+import BarberLayout from "@/components/layout/BarberLayout";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { 
+  Table, 
+  TableBody, 
+  TableCell, 
+  TableHead, 
+  TableHeader, 
+  TableRow 
+} from "@/components/ui/table";
+import { 
+  DropdownMenu, 
+  DropdownMenuContent, 
+  DropdownMenuItem, 
+  DropdownMenuLabel, 
+  DropdownMenuTrigger 
+} from "@/components/ui/dropdown-menu";
+import { format, parseISO, isToday, isTomorrow, isPast } from "date-fns";
+import { ptBR } from "date-fns/locale";
+import { MoreHorizontal, Check, X, Clock, CheckCircle2 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
+export default function BarberAgenda() {
+  const { appointments, services, updateAppointmentStatus } = useStore();
+
+  const sortedAppointments = [...appointments].sort((a, b) => 
+    new Date(b.date).getTime() - new Date(a.date).getTime()
+  );
+
+  const getStatusBadge = (status: AppointmentStatus) => {
+    switch (status) {
+      case 'pending': return <Badge variant="outline" className="border-yellow-500/50 text-yellow-500 bg-yellow-500/10">Pendente</Badge>;
+      case 'confirmed': return <Badge variant="outline" className="border-green-500/50 text-green-500 bg-green-500/10">Confirmado</Badge>;
+      case 'completed': return <Badge variant="outline" className="border-blue-500/50 text-blue-500 bg-blue-500/10">Concluído</Badge>;
+      case 'cancelled': return <Badge variant="outline" className="border-red-500/50 text-red-500 bg-red-500/10">Cancelado</Badge>;
+      default: return <Badge variant="outline">{status}</Badge>;
+    }
+  };
+
+  const handleStatusChange = (id: string, status: AppointmentStatus) => {
+    updateAppointmentStatus(id, status);
+  };
+
+  const AppointmentRow = ({ app }: { app: any }) => {
+    const service = services.find(s => s.id === app.serviceId);
+    const date = parseISO(app.date);
+    
+    return (
+      <TableRow key={app.id} className="border-white/5 hover:bg-white/5">
+        <TableCell className="font-medium text-white">
+          <div className="flex flex-col">
+            <span>{format(date, "dd 'de' MMMM", { locale: ptBR })}</span>
+            <span className="text-xs text-muted-foreground">{isToday(date) ? 'Hoje' : isTomorrow(date) ? 'Amanhã' : format(date, "EEEE", { locale: ptBR })}</span>
+          </div>
+        </TableCell>
+        <TableCell className="text-lg font-bold font-heading">{format(date, "HH:mm")}</TableCell>
+        <TableCell>
+          <div className="flex flex-col">
+            <span className="font-medium text-white">{service?.name || 'Serviço removido'}</span>
+            <span className="text-xs text-muted-foreground">R$ {app.price.toFixed(2)}</span>
+          </div>
+        </TableCell>
+        <TableCell>Client #{app.clientId.split('-')[1]}</TableCell>
+        <TableCell>{getStatusBadge(app.status)}</TableCell>
+        <TableCell className="text-right">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" className="h-8 w-8 p-0">
+                <span className="sr-only">Abrir menu</span>
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="bg-card border-white/10">
+              <DropdownMenuLabel>Ações</DropdownMenuLabel>
+              
+              {app.status === 'pending' && (
+                <DropdownMenuItem onClick={() => handleStatusChange(app.id, 'confirmed')} className="text-green-500 focus:text-green-400">
+                  <Check className="mr-2 h-4 w-4" /> Confirmar
+                </DropdownMenuItem>
+              )}
+              
+              {app.status === 'confirmed' && (
+                <DropdownMenuItem onClick={() => handleStatusChange(app.id, 'completed')} className="text-blue-500 focus:text-blue-400">
+                  <CheckCircle2 className="mr-2 h-4 w-4" /> Concluir Atendimento
+                </DropdownMenuItem>
+              )}
+              
+              {(app.status === 'pending' || app.status === 'confirmed') && (
+                <DropdownMenuItem onClick={() => handleStatusChange(app.id, 'cancelled')} className="text-destructive focus:text-destructive">
+                  <X className="mr-2 h-4 w-4" /> Cancelar
+                </DropdownMenuItem>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </TableCell>
+      </TableRow>
+    );
+  };
+
+  return (
+    <BarberLayout>
+      <div className="space-y-8">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-3xl font-bold tracking-tight text-white font-heading uppercase">Agenda</h2>
+            <p className="text-muted-foreground">Gerencie seus agendamentos e atendimentos.</p>
+          </div>
+        </div>
+
+        <Tabs defaultValue="upcoming" className="space-y-4">
+          <TabsList className="bg-card/50 border border-white/5">
+            <TabsTrigger value="upcoming">Próximos</TabsTrigger>
+            <TabsTrigger value="pending">Pendentes</TabsTrigger>
+            <TabsTrigger value="history">Histórico</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="upcoming">
+            <Card className="bg-card/50 border-white/5">
+              <CardHeader>
+                <CardTitle>Próximos Agendamentos</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Table>
+                  <TableHeader>
+                    <TableRow className="border-white/5 hover:bg-transparent">
+                      <TableHead>Data</TableHead>
+                      <TableHead>Horário</TableHead>
+                      <TableHead>Serviço</TableHead>
+                      <TableHead>Cliente</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead className="text-right">Ações</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {sortedAppointments
+                      .filter(app => !isPast(parseISO(app.date)) && app.status !== 'cancelled')
+                      .map(app => <AppointmentRow key={app.id} app={app} />)
+                    }
+                    {sortedAppointments.filter(app => !isPast(parseISO(app.date))).length === 0 && (
+                      <TableRow>
+                        <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                          Nenhum agendamento futuro encontrado.
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="pending">
+            <Card className="bg-card/50 border-white/5">
+              <CardHeader>
+                <CardTitle>Aguardando Confirmação</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Table>
+                  <TableHeader>
+                    <TableRow className="border-white/5 hover:bg-transparent">
+                      <TableHead>Data</TableHead>
+                      <TableHead>Horário</TableHead>
+                      <TableHead>Serviço</TableHead>
+                      <TableHead>Cliente</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead className="text-right">Ações</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {sortedAppointments
+                      .filter(app => app.status === 'pending')
+                      .map(app => <AppointmentRow key={app.id} app={app} />)
+                    }
+                    {sortedAppointments.filter(app => app.status === 'pending').length === 0 && (
+                      <TableRow>
+                        <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                          Nenhum agendamento pendente.
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="history">
+            <Card className="bg-card/50 border-white/5">
+              <CardHeader>
+                <CardTitle>Histórico Completo</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Table>
+                  <TableHeader>
+                    <TableRow className="border-white/5 hover:bg-transparent">
+                      <TableHead>Data</TableHead>
+                      <TableHead>Horário</TableHead>
+                      <TableHead>Serviço</TableHead>
+                      <TableHead>Cliente</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead className="text-right">Ações</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {sortedAppointments
+                      .filter(app => isPast(parseISO(app.date)) || app.status === 'completed' || app.status === 'cancelled')
+                      .map(app => <AppointmentRow key={app.id} app={app} />)
+                    }
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
+      </div>
+    </BarberLayout>
+  );
+}

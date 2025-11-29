@@ -1,0 +1,205 @@
+import { useStore } from "@/lib/store";
+import BarberLayout from "@/components/layout/BarberLayout";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { 
+  BarChart, 
+  Bar, 
+  XAxis, 
+  YAxis, 
+  CartesianGrid, 
+  Tooltip, 
+  ResponsiveContainer,
+  LineChart,
+  Line
+} from 'recharts';
+import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, parseISO, getMonth } from "date-fns";
+import { ptBR } from "date-fns/locale";
+import { DollarSign, Users, CalendarCheck, TrendingUp, Wallet } from "lucide-react";
+
+export default function BarberDashboard() {
+  const { appointments, expenses, services } = useStore();
+
+  // --- Stats Calculation ---
+  const today = new Date();
+  const currentMonthStart = startOfMonth(today);
+  const currentMonthEnd = endOfMonth(today);
+
+  const monthlyAppointments = appointments.filter(a => {
+    const date = parseISO(a.date);
+    return date >= currentMonthStart && date <= currentMonthEnd && a.status === 'completed';
+  });
+
+  const monthlyRevenue = monthlyAppointments.reduce((sum, app) => sum + app.price, 0);
+  
+  const monthlyExpenses = expenses.filter(e => {
+    const date = parseISO(e.date);
+    return date >= currentMonthStart && date <= currentMonthEnd;
+  }).reduce((sum, e) => sum + e.amount, 0);
+
+  const monthlyProfit = monthlyRevenue - monthlyExpenses;
+
+  const todayAppointments = appointments.filter(a => 
+    isSameDay(parseISO(a.date), today) && a.status !== 'cancelled'
+  );
+
+  const todayRevenue = appointments
+    .filter(a => isSameDay(parseISO(a.date), today) && a.status === 'completed')
+    .reduce((sum, a) => sum + a.price, 0);
+
+  // --- Chart Data Preparation ---
+  const daysInMonth = eachDayOfInterval({ start: currentMonthStart, end: currentMonthEnd });
+  
+  const chartData = daysInMonth.map(day => {
+    const dayApps = appointments.filter(a => 
+      isSameDay(parseISO(a.date), day) && a.status === 'completed'
+    );
+    const dayRevenue = dayApps.reduce((sum, a) => sum + a.price, 0);
+    return {
+      name: format(day, 'dd', { locale: ptBR }),
+      revenue: dayRevenue,
+    };
+  });
+
+  return (
+    <BarberLayout>
+      <div className="space-y-8">
+        <div>
+          <h2 className="text-3xl font-bold tracking-tight text-white font-heading uppercase">Dashboard</h2>
+          <p className="text-muted-foreground">Visão geral do desempenho da sua barbearia este mês.</p>
+        </div>
+
+        {/* KPI Cards */}
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <Card className="bg-card/50 border-white/5 backdrop-blur-sm">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">Faturamento Mensal</CardTitle>
+              <DollarSign className="h-4 w-4 text-primary" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-white">R$ {monthlyRevenue.toFixed(2)}</div>
+              <p className="text-xs text-muted-foreground">
+                +20.1% em relação ao mês passado
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-card/50 border-white/5 backdrop-blur-sm">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">Atendimentos</CardTitle>
+              <Users className="h-4 w-4 text-blue-500" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-white">{monthlyAppointments.length}</div>
+              <p className="text-xs text-muted-foreground">
+                Concluídos este mês
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-card/50 border-white/5 backdrop-blur-sm">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">Despesas</CardTitle>
+              <Wallet className="h-4 w-4 text-destructive" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-white">R$ {monthlyExpenses.toFixed(2)}</div>
+              <p className="text-xs text-muted-foreground">
+                Gastos operacionais
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-gradient-to-br from-primary/20 to-background border-primary/20">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium text-primary">Lucro Líquido</CardTitle>
+              <TrendingUp className="h-4 w-4 text-primary" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-primary">R$ {monthlyProfit.toFixed(2)}</div>
+              <p className="text-xs text-primary/70">
+                Faturamento - Despesas
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
+          {/* Main Chart */}
+          <Card className="col-span-4 border-white/5 bg-card/50">
+            <CardHeader>
+              <CardTitle>Faturamento Diário</CardTitle>
+            </CardHeader>
+            <CardContent className="pl-2">
+              <div className="h-[300px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={chartData}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" vertical={false} />
+                    <XAxis 
+                      dataKey="name" 
+                      stroke="#888888" 
+                      fontSize={12} 
+                      tickLine={false} 
+                      axisLine={false} 
+                    />
+                    <YAxis 
+                      stroke="#888888" 
+                      fontSize={12} 
+                      tickLine={false} 
+                      axisLine={false} 
+                      tickFormatter={(value) => `R$${value}`} 
+                    />
+                    <Tooltip 
+                      contentStyle={{ backgroundColor: '#09090b', borderColor: '#333' }}
+                      itemStyle={{ color: '#fff' }}
+                      cursor={{fill: 'rgba(255,255,255,0.05)'}}
+                    />
+                    <Bar dataKey="revenue" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Upcoming Appointments */}
+          <Card className="col-span-3 border-white/5 bg-card/50">
+            <CardHeader>
+              <CardTitle>Agenda de Hoje</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-6">
+                {todayAppointments.length === 0 ? (
+                  <p className="text-muted-foreground text-sm">Nenhum agendamento para hoje.</p>
+                ) : (
+                  todayAppointments.map((app, i) => {
+                    const serviceName = services.find(s => s.id === app.serviceId)?.name || 'Serviço';
+                    return (
+                      <div key={i} className="flex items-center justify-between border-l-2 border-primary pl-4">
+                        <div className="space-y-1">
+                          <p className="text-sm font-medium leading-none text-white">
+                            {format(parseISO(app.date), 'HH:mm')} - {serviceName}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            Cliente ID: {app.clientId}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className={`px-2 py-1 rounded-full text-[10px] uppercase font-bold tracking-wider ${
+                            app.status === 'confirmed' ? 'bg-green-500/20 text-green-500' : 
+                            app.status === 'completed' ? 'bg-blue-500/20 text-blue-500' :
+                            'bg-yellow-500/20 text-yellow-500'
+                          }`}>
+                            {app.status}
+                          </span>
+                        </div>
+                      </div>
+                    )
+                  })
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </BarberLayout>
+  );
+}
