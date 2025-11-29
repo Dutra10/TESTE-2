@@ -19,7 +19,19 @@ export default function BookingPage() {
   const { toast } = useToast();
 
   const shopSlug = params?.slug;
-  const shop = barbershops.find(s => s.slug === shopSlug) || barbershops[0]; // Fallback for demo
+  const shop = barbershops.find(s => s.slug === shopSlug);
+  
+  if (!shop) {
+    return (
+      <ClientLayout>
+        <div className="text-center py-12">
+          <h1 className="text-2xl font-bold text-white mb-4">Barbearia não encontrada</h1>
+          <p className="text-muted-foreground">A barbearia que você está procurando não existe.</p>
+        </div>
+      </ClientLayout>
+    );
+  }
+  
   const shopServices = services.filter(s => s.barbershopId === shop.id && s.active);
 
   // Steps: 0 = Service, 1 = Date/Time, 2 = Confirm
