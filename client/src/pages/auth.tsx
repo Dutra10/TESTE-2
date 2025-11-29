@@ -233,7 +233,7 @@ export default function AuthPage() {
                       </Button>
                       <p className="text-xs text-white/60 text-center">
                         Não tem conta ainda?{" "}
-                        <span className="text-primary font-semibold cursor-pointer hover:underline" onClick={() => setIsSignup(true)}>
+                        <span className="text-primary font-semibold cursor-pointer hover:underline" onClick={() => { setIsSignup(true); setSignupName(""); setSignupEmail(""); setSignupPassword(""); setSignupShopName(""); }}>
                           Crie agora e ganhe 7 dias de teste grátis
                         </span>
                       </p>
@@ -279,7 +279,7 @@ export default function AuthPage() {
                       </Button>
                       <p className="text-xs text-white/60 text-center">
                         Não tem conta ainda?{" "}
-                        <span className="text-blue-400 font-semibold cursor-pointer hover:underline" onClick={() => setIsSignup(true)}>
+                        <span className="text-blue-400 font-semibold cursor-pointer hover:underline" onClick={() => { setIsSignup(true); setSignupName(""); setSignupEmail(""); setSignupPassword(""); setSignupShopName(""); }}>
                           Crie uma conta agora
                         </span>
                       </p>
