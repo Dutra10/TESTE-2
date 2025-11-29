@@ -1,3 +1,4 @@
+import { useState, useCallback } from "react";
 import { useStore, AppointmentStatus } from "@/lib/store";
 import BarberLayout from "@/components/layout/BarberLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -19,12 +20,22 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { format, parseISO, isToday, isTomorrow, isPast } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { MoreHorizontal, Check, X, Clock, CheckCircle2 } from "lucide-react";
+import { MoreHorizontal, Check, X, Clock, CheckCircle2, Bell } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useAgendaUpdates } from "@/hooks/useAgendaUpdates";
 
 export default function BarberAgenda() {
-  const { appointments, services, updateAppointmentStatus, getClientNameById } = useStore();
+  const { appointments, services, updateAppointmentStatus, getClientNameById, currentUser } = useStore();
+  const [updateCounter, setUpdateCounter] = useState(0);
+
+  const handleNewAppointment = useCallback(() => {
+    // Trigger a re-render by updating counter
+    setUpdateCounter(prev => prev + 1);
+  }, []);
+
+  // Connect to WebSocket for real-time updates
+  useAgendaUpdates(currentUser?.barbershopId || "", handleNewAppointment);
 
   const sortedAppointments = [...appointments].sort((a, b) => 
     new Date(b.date).getTime() - new Date(a.date).getTime()
