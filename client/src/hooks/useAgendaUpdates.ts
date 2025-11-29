@@ -8,8 +8,6 @@ export function useAgendaUpdates(barbershopId: string, onNewAppointment: () => v
   const isInitializedRef = useRef<boolean>(false);
 
   useEffect(() => {
-    if (!barbershopId) return;
-
     const checkForNewAppointments = () => {
       try {
         // Get appointments from localStorage (where they're actually stored)
@@ -46,11 +44,9 @@ export function useAgendaUpdates(barbershopId: string, onNewAppointment: () => v
 
         // Trigger notification if new appointment found
         if (hasNewAppointment) {
-          console.log("🔔 Novo agendamento detectado!", appointments);
+          console.log("🔔 Novo agendamento detectado!");
           playNotificationSound();
           onNewAppointment();
-        } else {
-          console.log("✅ Verificado localStorage, nenhum novo agendamento");
         }
       } catch (err) {
         console.error("Erro ao verificar agendamentos:", err);
@@ -61,10 +57,14 @@ export function useAgendaUpdates(barbershopId: string, onNewAppointment: () => v
     checkForNewAppointments();
 
     // Poll every 1 second for new appointments (checks localStorage directly)
-    pollingIntervalRef.current = setInterval(() => {
-      checkForNewAppointments();
-    }, 1000);
-  }, [barbershopId, onNewAppointment]);
+    pollingIntervalRef.current = setInterval(checkForNewAppointments, 1000);
+
+    return () => {
+      if (pollingIntervalRef.current) {
+        clearInterval(pollingIntervalRef.current);
+      }
+    };
+  }, [onNewAppointment]);
 }
 
 function playNotificationSound() {
