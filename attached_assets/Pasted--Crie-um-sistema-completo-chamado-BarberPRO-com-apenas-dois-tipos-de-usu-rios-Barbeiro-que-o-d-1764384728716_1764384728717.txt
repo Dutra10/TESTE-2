@@ -1,0 +1,275 @@
+**Crie um sistema completo chamado BarberPRO com apenas dois tipos de usuários:
+
+Barbeiro (que é o dono da barbearia)
+
+Cliente**
+
+O sistema deve ser multitenant, separado por barbearia, e cada barbeiro cadastrado representa uma barbearia própria.
+
+🔐 1. AUTENTICAÇÃO
+Login do Barbeiro (Dono da Barbearia)
+
+O barbeiro faz o cadastro e já cria automaticamente:
+
+sua barbearia própria
+
+perfil da barbearia
+
+link público de agendamento
+
+Campos do barbeiro:
+
+nome
+
+email
+
+senha
+
+nome da barbearia
+
+telefone
+
+foto opcional
+
+Esse login será o painel administrativo da barbearia.
+
+Login do Cliente
+
+O cliente cria login simples:
+
+nome
+
+email
+
+senha
+
+O cliente NUNCA acessa painel de barbeiro.
+
+🏠 2. MULTI-BARBEARIA (IMPORTANTE)
+
+Cada barbeiro é dono da SUA barbearia.
+
+Logo:
+
+Cada barbeiro só vê serviços, clientes, agenda, despesas e faturamento DA SUA barbearia.
+
+Nada pode se misturar com outra barbearia.
+
+Use campo barbearia_id em tudo.
+
+💈 3. ÁREA DO CLIENTE (AGENDAMENTO)
+
+O cliente acessa via link:
+
+/barbearia/[slug]/agendar
+
+Tela deve conter:
+
+Nome da barbearia
+
+Nome do barbeiro
+
+Lista de serviços
+
+Preço automático
+
+Seleção de data e horário
+
+Botão “Confirmar agendamento”
+
+Após o cliente enviar:
+
+O barbeiro recebe notificação interna “Agendamento pendente de confirmação”
+
+Status inicial: Pendente
+
+O cliente pode:
+
+Ver seus agendamentos
+
+Cancelar
+
+Remarcar
+
+Nada além disso.
+
+🧔 4. ÁREA DO BARBEIRO (PAINEL ADMINISTRATIVO)
+
+Este é o painel principal.
+O barbeiro controla:
+
+A) Dashboard
+
+Mostrar:
+
+Faturamento do dia
+
+Faturamento do mês
+
+Total de atendimentos
+
+Total de despesas
+
+Lucro (Faturamento - Despesas)
+
+Gráfico mensal
+
+Lista de próximos horários
+
+Filtro por:
+
+Dia
+
+Semana
+
+Mês
+
+Personalizado
+
+B) Agenda
+
+Lista todos os agendamentos:
+
+Cliente
+
+Serviço
+
+Preço
+
+Horário
+
+Status (Pendente, Confirmado, Concluído, Cancelado)
+
+Ações:
+
+Confirmar agendamento
+
+Cancelar
+
+Marcar como Atendimento concluído
+→ ao concluir, o valor soma automaticamente no faturamento + dashboard.
+
+C) Serviços da Barbearia
+
+Barbeiro pode:
+
+Cadastrar serviços
+
+Nome, preço, duração, descrição
+
+Ativar/desativar
+
+Adicionar foto opcional
+
+Isso aparece para o cliente no agendamento.
+
+D) Despesas
+
+Adicionar:
+
+Nome da despesa
+
+Valor
+
+Categoria
+
+Data
+
+Observação
+
+Vai para o cálculo do lucro no dashboard.
+
+E) Perfil da Barbearia (Configurações)
+
+Barbeiro pode personalizar:
+
+Nome da barbearia
+
+Logo
+
+Fotos da barbearia
+
+Descrição
+
+Lista de serviços
+
+Horários de funcionamento
+
+Endereço
+
+Telefone
+
+Link público da agenda para enviar aos clientes
+
+⚙️ 5. Lógica do Fluxo de Agendamentos
+
+Cliente cria agendamento → status “Pendente”
+↓
+Barbeiro confirma → status “Confirmado”
+↓
+No final do corte, o barbeiro clica “Atendimento concluído”
+↓
+Sistema soma automaticamente no:
+
+Faturamento diário
+
+Faturamento mensal
+
+Relatórios
+
+Dashboard
+
+Tudo sempre filtrado por barbearia_id para evitar mistura.
+
+🗃️ 6. Banco de Dados (Estrutura Base Requerida)
+
+Crie tabelas:
+
+barbearias
+
+barbeiros (1 barbeiro = 1 barbearia)
+
+clientes
+
+servicos (barbearia_id)
+
+agendamentos (barbearia_id)
+
+despesas (barbearia_id)
+
+faturamentos ou calcular direto dos agendamentos concluídos
+
+barbearia_id obrigatório em todos os dados.
+
+🎨 7. Telas necessárias
+
+Cliente
+
+Login / cadastro
+
+Página pública de agendamento
+
+Tela de meus agendamentos
+
+Barbeiro
+
+Login / cadastro
+
+Dashboard
+
+Agenda
+
+Serviços
+
+Despesas
+
+Configurações da barbearia
+
+📌 8. Observação Final
+
+Não criar login de dono, gerente, master, admin extra.
+Somente estes dois papéis:
+
+barbeiro (dono da barbearia) com painel completo
+
+cliente que só agenda
