@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useState } from "react";
-import logoUrl from "@assets/generated_images/minimalist_barberpro_logo_symbol.png";
+import logoUrl from "@assets/logo_agendei.png";
 
 export default function BarberLayout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();

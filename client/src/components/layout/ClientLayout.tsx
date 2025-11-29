@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 import { useStore } from "@/lib/store";
 import { Calendar, LogOut, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import logoUrl from "@assets/generated_images/minimalist_barberpro_logo_symbol.png";
+import logoUrl from "@assets/logo_agendei.png";
 
 export default function ClientLayout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();

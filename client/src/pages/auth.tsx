@@ -9,7 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Scissors, User } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import heroBg from "@assets/generated_images/dark_moody_barbershop_interior_background.png";
-import logoUrl from "@assets/generated_images/minimalist_barberpro_logo_symbol.png";
+import logoUrl from "@assets/logo_agendei.png";
 
 export default function AuthPage() {
   const [, setLocation] = useLocation();

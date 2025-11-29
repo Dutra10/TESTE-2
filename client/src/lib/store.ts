@@ -111,58 +111,12 @@ const INITIAL_SERVICES: Service[] = [
 
 // Generate some mock appointments
 const generateAppointments = (): Appointment[] => {
-  const apps: Appointment[] = [];
-  const today = new Date();
-  
-  // Past completed appointments
-  for (let i = 1; i <= 10; i++) {
-    apps.push({
-      id: `app-past-${i}`,
-      barbershopId: MOCK_BARBERSHOP_ID,
-      clientId: `client-${i % 3}`,
-      serviceId: i % 2 === 0 ? 's1' : 's3',
-      date: subDays(today, i).toISOString(),
-      status: 'completed',
-      price: i % 2 === 0 ? 60 : 95,
-    });
-  }
-
-  // Future appointments
-  for (let i = 1; i <= 5; i++) {
-    apps.push({
-      id: `app-future-${i}`,
-      barbershopId: MOCK_BARBERSHOP_ID,
-      clientId: `client-${i % 3}`,
-      serviceId: 's2',
-      date: addDays(today, i).toISOString(),
-      status: i === 1 ? 'confirmed' : 'pending',
-      price: 45,
-    });
-  }
-  
-  return apps;
+  return [];
 };
 
 const INITIAL_APPOINTMENTS = generateAppointments();
 
-const INITIAL_EXPENSES: Expense[] = [
-  {
-    id: 'exp-1',
-    barbershopId: MOCK_BARBERSHOP_ID,
-    name: 'Lâminas de Barbear',
-    amount: 120.50,
-    category: 'Insumos',
-    date: subDays(new Date(), 2).toISOString(),
-  },
-  {
-    id: 'exp-2',
-    barbershopId: MOCK_BARBERSHOP_ID,
-    name: 'Conta de Luz',
-    amount: 350.00,
-    category: 'Contas',
-    date: subDays(new Date(), 10).toISOString(),
-  },
-];
+const INITIAL_EXPENSES: Expense[] = [];
 
 // --- Store ---
 
