@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { format, addDays, isSameDay, setHours, setMinutes } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { Check, Clock, Calendar as CalendarIcon, Scissors } from "lucide-react";
+import { Check, Clock, Calendar as CalendarIcon, Scissors, Plus, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { Separator } from "@/components/ui/separator";
@@ -36,7 +36,7 @@ export default function BookingPage() {
 
   // Steps: 0 = Service, 1 = Date/Time, 2 = Confirm
   const [step, setStep] = useState(0);
-  const [selectedService, setSelectedService] = useState<Service | null>(null);
+  const [selectedServices, setSelectedServices] = useState<Service[]>([]);
   const [date, setDate] = useState<Date | undefined>(new Date());
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
 
@@ -45,8 +45,23 @@ export default function BookingPage() {
     "09:00", "10:00", "11:00", "13:00", "14:00", "15:00", "16:00", "17:00", "18:00", "19:00"
   ];
 
-  const handleServiceSelect = (service: Service) => {
-    setSelectedService(service);
+  const handleServiceToggle = (service: Service) => {
+    setSelectedServices(prev => 
+      prev.find(s => s.id === service.id)
+        ? prev.filter(s => s.id !== service.id)
+        : [...prev, service]
+    );
+  };
+
+  const handleContinueToTime = () => {
+    if (selectedServices.length === 0) {
+      toast({
+        title: "Selecione um serviço",
+        description: "Escolha pelo menos um serviço para continuar.",
+        variant: "destructive"
+      });
+      return;
+    }
     setStep(1);
   };
 
@@ -54,8 +69,11 @@ export default function BookingPage() {
     setSelectedTime(time);
   };
 
+  const totalPrice = selectedServices.reduce((sum, s) => sum + s.price, 0);
+  const totalDuration = selectedServices.reduce((sum, s) => sum + s.durationMinutes, 0);
+
   const handleConfirm = () => {
-    if (!selectedService || !date || !selectedTime) return;
+    if (selectedServices.length === 0 || !date || !selectedTime) return;
     
     if (!currentUser) {
       toast({
@@ -63,7 +81,6 @@ export default function BookingPage() {
         description: "Por favor, faça login para confirmar o agendamento.",
         variant: "destructive"
       });
-      // In a real app, redirect to login with return URL
       setLocation("/auth");
       return;
     }
@@ -71,12 +88,15 @@ export default function BookingPage() {
     const [hours, minutes] = selectedTime.split(':').map(Number);
     const appointmentDate = setMinutes(setHours(date, hours), minutes);
 
-    addAppointment({
-      barbershopId: shop.id,
-      clientId: currentUser.id,
-      serviceId: selectedService.id,
-      date: appointmentDate.toISOString(),
-      notes: "Agendado via site",
+    // Create one appointment per selected service
+    selectedServices.forEach(service => {
+      addAppointment({
+        barbershopId: shop.id,
+        clientId: currentUser.id,
+        serviceId: service.id,
+        date: appointmentDate.toISOString(),
+        notes: "Agendado via site",
+      });
     });
 
     toast({
@@ -118,27 +138,56 @@ export default function BookingPage() {
 
           {/* Step 1: Services */}
           {step === 0 && (
-            <div className="grid gap-4 md:grid-cols-2 animate-in slide-in-from-left-4 duration-500">
-              {shopServices.map((service) => (
-                <Card 
-                  key={service.id} 
-                  className="cursor-pointer transition-all hover:border-primary hover:bg-primary/5 group"
-                  onClick={() => handleServiceSelect(service)}
+            <div className="space-y-6 animate-in slide-in-from-left-4 duration-500">
+              <div className="bg-blue-500/10 border border-blue-500/20 rounded-lg p-4">
+                <p className="text-sm text-blue-400">Dica: Você pode selecionar múltiplos serviços! Por exemplo, Corte + Barba para uma experiência completa.</p>
+              </div>
+              <div className="grid gap-4 md:grid-cols-2">
+                {shopServices.map((service) => {
+                  const isSelected = selectedServices.find(s => s.id === service.id);
+                  return (
+                    <Card 
+                      key={service.id} 
+                      className={cn(
+                        "cursor-pointer transition-all hover:border-primary group",
+                        isSelected 
+                          ? "border-primary bg-primary/10 ring-2 ring-primary/50" 
+                          : "border-white/10 hover:bg-primary/5"
+                      )}
+                      onClick={() => handleServiceToggle(service)}
+                    >
+                      <CardHeader>
+                        <CardTitle className="flex justify-between items-center">
+                          <span>{service.name}</span>
+                          <span className={cn("text-lg", isSelected ? "text-primary font-bold" : "text-muted-foreground")}>
+                            R$ {service.price.toFixed(2)}
+                          </span>
+                        </CardTitle>
+                        <CardDescription className="flex items-center gap-2">
+                          <Clock className="h-3 w-3" /> {service.durationMinutes} min
+                        </CardDescription>
+                      </CardHeader>
+                      <CardContent className="flex items-start justify-between">
+                        <p className="text-sm text-muted-foreground">{service.description}</p>
+                        {isSelected && (
+                          <div className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-white ml-2 flex-shrink-0">
+                            <Check className="h-4 w-4" />
+                          </div>
+                        )}
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
+              <div className="flex justify-end">
+                <Button 
+                  onClick={handleContinueToTime}
+                  disabled={selectedServices.length === 0}
+                  className="bg-primary text-primary-foreground"
                 >
-                  <CardHeader>
-                    <CardTitle className="flex justify-between items-center">
-                      <span>{service.name}</span>
-                      <span className="text-primary">R$ {service.price.toFixed(2)}</span>
-                    </CardTitle>
-                    <CardDescription className="flex items-center gap-2">
-                      <Clock className="h-3 w-3" /> {service.durationMinutes} min
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <p className="text-sm text-muted-foreground">{service.description}</p>
-                  </CardContent>
-                </Card>
-              ))}
+                  Continuar
+                </Button>
+              </div>
             </div>
           )}
 
@@ -193,22 +242,29 @@ export default function BookingPage() {
           )}
 
           {/* Step 3: Confirm */}
-          {step === 2 && selectedService && date && selectedTime && (
+          {step === 2 && selectedServices.length > 0 && date && selectedTime && (
             <Card className="border-primary/50 bg-card/50 animate-in zoom-in-95 duration-500">
               <CardHeader>
                 <CardTitle>Resumo do Agendamento</CardTitle>
                 <CardDescription>Confira os detalhes antes de finalizar.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="flex items-center gap-4 rounded-lg border border-white/10 p-4 bg-black/20">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/20 text-primary">
-                    <Scissors className="h-6 w-6" />
-                  </div>
-                  <div>
-                    <p className="font-medium text-white">{selectedService.name}</p>
-                    <p className="text-sm text-muted-foreground">{selectedService.durationMinutes} minutos • R$ {selectedService.price.toFixed(2)}</p>
-                  </div>
+                <div className="space-y-3">
+                  <p className="text-xs uppercase text-muted-foreground font-bold tracking-wider">Serviços Selecionados</p>
+                  {selectedServices.map((service) => (
+                    <div key={service.id} className="flex items-center gap-4 rounded-lg border border-white/10 p-4 bg-black/20">
+                      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/20 text-primary">
+                        <Scissors className="h-6 w-6" />
+                      </div>
+                      <div>
+                        <p className="font-medium text-white">{service.name}</p>
+                        <p className="text-sm text-muted-foreground">{service.durationMinutes} minutos • R$ {service.price.toFixed(2)}</p>
+                      </div>
+                    </div>
+                  ))}
                 </div>
+
+                <Separator className="bg-white/10" />
 
                 <div className="flex items-center gap-4 rounded-lg border border-white/10 p-4 bg-black/20">
                   <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/20 text-primary">
@@ -219,6 +275,21 @@ export default function BookingPage() {
                       {format(date, "dd 'de' MMMM 'de' yyyy", { locale: ptBR })}
                     </p>
                     <p className="text-sm text-muted-foreground">às {selectedTime}</p>
+                  </div>
+                </div>
+
+                <Separator className="bg-white/10" />
+
+                <div className="bg-primary/10 border border-primary/20 rounded-lg p-4">
+                  <div className="flex justify-between items-center">
+                    <div>
+                      <p className="text-xs uppercase text-muted-foreground font-bold">Duração Total</p>
+                      <p className="text-lg font-bold text-white">{totalDuration} minutos</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-xs uppercase text-muted-foreground font-bold">Total</p>
+                      <p className="text-2xl font-bold text-primary">R$ {totalPrice.toFixed(2)}</p>
+                    </div>
                   </div>
                 </div>
               </CardContent>
@@ -239,14 +310,25 @@ export default function BookingPage() {
               <CardTitle className="text-lg">Sua Reserva</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="space-y-1">
-                <p className="text-xs uppercase text-muted-foreground font-bold tracking-wider">Serviço</p>
-                <p className="font-medium">{selectedService?.name || "Selecione..."}</p>
+              <div className="space-y-2">
+                <p className="text-xs uppercase text-muted-foreground font-bold tracking-wider">Serviços</p>
+                {selectedServices.length > 0 ? (
+                  <div className="space-y-2">
+                    {selectedServices.map((service) => (
+                      <div key={service.id} className="flex justify-between items-start bg-primary/10 p-2 rounded border border-primary/20">
+                        <span className="text-sm font-medium">{service.name}</span>
+                        <span className="text-sm text-primary font-bold">R$ {service.price.toFixed(2)}</span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">Nenhum serviço selecionado</p>
+                )}
               </div>
               <Separator className="bg-white/10" />
               <div className="space-y-1">
                 <p className="text-xs uppercase text-muted-foreground font-bold tracking-wider">Data & Hora</p>
-                <p className="font-medium">
+                <p className="font-medium text-sm">
                   {date && selectedTime 
                     ? `${format(date, 'dd/MM', { locale: ptBR })} às ${selectedTime}` 
                     : "Selecione..."}
@@ -254,9 +336,12 @@ export default function BookingPage() {
               </div>
               <Separator className="bg-white/10" />
               <div className="flex justify-between items-center pt-2">
-                <p className="font-bold text-white">Total</p>
+                <div>
+                  <p className="font-bold text-white">Total</p>
+                  <p className="text-xs text-muted-foreground">{totalDuration} min</p>
+                </div>
                 <p className="font-bold text-primary text-xl">
-                  R$ {selectedService?.price.toFixed(2) || "0.00"}
+                  R$ {totalPrice.toFixed(2)}
                 </p>
               </div>
             </CardContent>
