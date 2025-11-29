@@ -269,12 +269,26 @@ export const useStore = create<AppState>()(
         set((state) => ({ appointments: [...state.appointments, newApp] }));
       },
 
-      updateAppointmentStatus: (id, status) => {
-        set((state) => ({
-          appointments: state.appointments.map((a) =>
-            a.id === id ? { ...a, status } : a
-          ),
-        }));
+      updateAppointmentStatus: async (id, status) => {
+        try {
+          // Update on backend API
+          const response = await fetch(`/api/appointments/${id}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ status }),
+          });
+
+          if (!response.ok) throw new Error("Erro ao atualizar status");
+
+          // Update local store
+          set((state) => ({
+            appointments: state.appointments.map((a) =>
+              a.id === id ? { ...a, status } : a
+            ),
+          }));
+        } catch (err) {
+          console.error("Erro ao atualizar status do agendamento:", err);
+        }
       },
 
       setAppointments: (appointments) => {

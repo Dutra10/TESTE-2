@@ -102,8 +102,10 @@ export async function registerRoutes(
       }
       
       appointment.status = status;
+      console.log(`✅ Appointment ${id} status updated to: ${status}`);
       res.json({ success: true, appointment });
     } catch (err) {
+      console.error("❌ Error updating appointment:", err);
       res.status(500).json({ error: "Failed to update appointment" });
     }
   });

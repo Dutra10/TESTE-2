@@ -88,8 +88,16 @@ export default function BarberAgenda() {
     }
   };
 
-  const handleStatusChange = (id: string, status: AppointmentStatus) => {
-    updateAppointmentStatus(id, status);
+  const handleStatusChange = async (id: string, status: AppointmentStatus) => {
+    await updateAppointmentStatus(id, status);
+    
+    // Sync with API to refresh list
+    if (currentUser?.barbershopId) {
+      setTimeout(() => {
+        // Trigger polling update
+        handleNewAppointment();
+      }, 100);
+    }
   };
 
   const AppointmentRow = ({ app }: { app: any }) => {
