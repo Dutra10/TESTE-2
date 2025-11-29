@@ -149,10 +149,18 @@ export const useStore = create<AppState>()(
         // If registering a barber, create an empty barbershop for them
         if (account.role === 'barber') {
           const newBarbershopId = 'shop-' + Math.random().toString(36).substr(2, 9);
+          // Generate slug: lowercase, remove special chars, replace spaces with hyphens
+          const slugName = (account.shopName || 'barbearia')
+            .toLowerCase()
+            .trim()
+            .replace(/[^\w\s-]/g, '') // Remove special characters
+            .replace(/\s+/g, '-') // Replace spaces with hyphens
+            .replace(/-+/g, '-'); // Replace multiple hyphens with single hyphen
+          
           const newBarbershop: Barbershop = {
             id: newBarbershopId,
             name: account.shopName || 'Minha Barbearia',
-            slug: (account.shopName || 'barbearia').toLowerCase().replace(/\s+/g, '-'),
+            slug: slugName,
             ownerId: 'barber-' + Math.random().toString(36).substr(2, 9),
             phone: '',
             address: '',
@@ -292,7 +300,7 @@ export const useStore = create<AppState>()(
       }
     }),
     {
-      name: 'barberpro-storage-v2',
+      name: 'barberpro-storage-v3',
     }
   )
 );
