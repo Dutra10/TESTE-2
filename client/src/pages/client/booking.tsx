@@ -11,6 +11,7 @@ import { Check, Clock, Calendar as CalendarIcon, Scissors, Plus, X } from "lucid
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { Separator } from "@/components/ui/separator";
+import { pt } from "date-fns/locale";
 
 export default function BookingPage() {
   const [, params] = useRoute("/barbearia/:slug/agendar");
@@ -200,8 +201,8 @@ export default function BookingPage() {
                       selected={date}
                       onSelect={setDate}
                       className="rounded-md border border-white/5"
-                      disabled={(date) => date < addDays(new Date(), -1)}
-                      locale={ptBR}
+                      disabled={(d) => d < addDays(new Date(), -1)}
+                      locale={pt}
                     />
                   </CardContent>
                 </Card>

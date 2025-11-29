@@ -126,6 +126,8 @@ interface AppState {
   deleteExpense: (id: string) => void;
 
   updateBarbershop: (shop: Partial<Barbershop>) => void;
+  
+  getClientNameById: (clientId: string) => string;
 }
 
 export const useStore = create<AppState>()(
@@ -300,6 +302,17 @@ export const useStore = create<AppState>()(
             s.id === currentUser.barbershopId ? { ...s, ...shop } : s
           ),
         }));
+      },
+
+      getClientNameById: (clientId) => {
+        // Try to find by currentUser first (for current logged-in client)
+        const { currentUser, registeredAccounts } = get();
+        if (currentUser?.id === clientId) {
+          return currentUser.name;
+        }
+        // Otherwise search registered accounts
+        const account = registeredAccounts.find(a => a.role === 'client' && a.email);
+        return account?.name || 'Cliente';
       }
     }),
     {

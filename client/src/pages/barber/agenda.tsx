@@ -24,7 +24,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export default function BarberAgenda() {
-  const { appointments, services, updateAppointmentStatus } = useStore();
+  const { appointments, services, updateAppointmentStatus, getClientNameById } = useStore();
 
   const sortedAppointments = [...appointments].sort((a, b) => 
     new Date(b.date).getTime() - new Date(a.date).getTime()
@@ -64,7 +64,7 @@ export default function BarberAgenda() {
             <span className="text-xs text-muted-foreground">R$ {app.price.toFixed(2)}</span>
           </div>
         </TableCell>
-        <TableCell>Client #{app.clientId.split('-')[1]}</TableCell>
+        <TableCell>{getClientNameById(app.clientId)}</TableCell>
         <TableCell>{getStatusBadge(app.status)}</TableCell>
         <TableCell className="text-right">
           <DropdownMenu>
