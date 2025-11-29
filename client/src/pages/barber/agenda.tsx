@@ -290,75 +290,93 @@ export default function BarberAgenda() {
           </TabsContent>
         </Tabs>
 
-        {/* Notification Modal */}
+        {/* Notification Modal - All Pending Appointments */}
         <Dialog open={showNotificationModal} onOpenChange={setShowNotificationModal}>
-          <DialogContent className="bg-card border-white/10">
+          <DialogContent className="bg-card border-white/10 max-w-2xl max-h-[80vh] overflow-y-auto">
             <DialogHeader>
-              <DialogTitle className="text-2xl text-white">🔔 NOVO AGENDAMENTO!</DialogTitle>
+              <DialogTitle className="text-2xl text-white">🔔 NOTIFICAÇÕES</DialogTitle>
               <DialogDescription className="text-base text-muted-foreground">
-                Você tem uma nova reserva
+                {pendingCount > 0 ? `Você tem ${pendingCount} agendamento(s) pendente(s)` : 'Nenhuma notificação pendente'}
               </DialogDescription>
             </DialogHeader>
             
-            {lastNewAppointment && (
-              <div className="space-y-4 py-4">
-                <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-lg p-4 space-y-3">
-                  <div>
-                    <p className="text-xs text-muted-foreground">Cliente</p>
-                    <p className="text-lg font-bold text-white">{getClientNameById(lastNewAppointment.clientId)}</p>
-                  </div>
-                  
-                  <div>
-                    <p className="text-xs text-muted-foreground">Serviço</p>
-                    <p className="text-lg font-semibold text-white">
-                      {services
-                        .filter(s => lastNewAppointment.serviceIds.includes(s.id))
-                        .map(s => s.name)
-                        .join(' + ')}
-                    </p>
-                  </div>
-                  
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <p className="text-xs text-muted-foreground">Data</p>
-                      <p className="text-lg font-semibold text-white">
-                        {format(parseISO(lastNewAppointment.date), "dd 'de' MMMM", { locale: ptBR })}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-xs text-muted-foreground">Horário</p>
-                      <p className="text-lg font-bold text-yellow-400">
-                        {format(parseISO(lastNewAppointment.date), "HH:mm")}
-                      </p>
-                    </div>
-                  </div>
-                  
-                  <div>
-                    <p className="text-xs text-muted-foreground">Valor</p>
-                    <p className="text-2xl font-bold text-green-400">R$ {lastNewAppointment.price.toFixed(2)}</p>
-                  </div>
-                </div>
+            {pendingCount > 0 ? (
+              <div className="space-y-3 py-4">
+                {sortedAppointments
+                  .filter(app => app.status === 'pending')
+                  .map((app) => (
+                    <div key={app.id} className="bg-yellow-500/10 border border-yellow-500/30 rounded-lg p-4 space-y-3">
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <p className="text-xs text-muted-foreground">Cliente</p>
+                          <p className="text-lg font-bold text-white">{getClientNameById(app.clientId)}</p>
+                        </div>
+                        <div>
+                          <p className="text-xs text-muted-foreground">Serviço</p>
+                          <p className="text-lg font-semibold text-white">
+                            {services
+                              .filter(s => app.serviceIds.includes(s.id))
+                              .map(s => s.name)
+                              .join(' + ')}
+                          </p>
+                        </div>
+                      </div>
+                      
+                      <div className="grid grid-cols-3 gap-3">
+                        <div>
+                          <p className="text-xs text-muted-foreground">Data</p>
+                          <p className="text-sm font-semibold text-white">
+                            {format(parseISO(app.date), "dd/MM", { locale: ptBR })}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-xs text-muted-foreground">Horário</p>
+                          <p className="text-sm font-bold text-yellow-400">
+                            {format(parseISO(app.date), "HH:mm")}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-xs text-muted-foreground">Valor</p>
+                          <p className="text-sm font-bold text-green-400">R$ {app.price.toFixed(2)}</p>
+                        </div>
+                      </div>
 
-                <div className="flex gap-3">
-                  <Button
-                    onClick={() => {
-                      handleStatusChange(lastNewAppointment.id, 'confirmed');
-                      setShowNotificationModal(false);
-                    }}
-                    className="flex-1 bg-green-600 hover:bg-green-700 text-white"
-                  >
-                    <Check className="mr-2 h-4 w-4" /> Confirmar Agora
-                  </Button>
-                  <Button
-                    onClick={() => setShowNotificationModal(false)}
-                    variant="outline"
-                    className="flex-1 border-white/20"
-                  >
-                    Depois
-                  </Button>
-                </div>
+                      <div className="flex gap-2 pt-2">
+                        <Button
+                          onClick={() => {
+                            handleStatusChange(app.id, 'confirmed');
+                          }}
+                          className="flex-1 bg-green-600 hover:bg-green-700 text-white text-sm"
+                        >
+                          <Check className="mr-1 h-4 w-4" /> Confirmar
+                        </Button>
+                        <Button
+                          onClick={() => {
+                            handleStatusChange(app.id, 'cancelled');
+                          }}
+                          variant="outline"
+                          className="flex-1 border-red-500/30 text-red-400 hover:bg-red-500/10 text-sm"
+                        >
+                          <X className="mr-1 h-4 w-4" /> Recusar
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            ) : (
+              <div className="py-8 text-center">
+                <p className="text-muted-foreground">Nenhum agendamento pendente! 🎉</p>
               </div>
             )}
+
+            <div className="flex justify-end gap-2 pt-4 border-t border-white/5">
+              <Button
+                onClick={() => setShowNotificationModal(false)}
+                className="bg-white/10 hover:bg-white/20"
+              >
+                Fechar
+              </Button>
+            </div>
           </DialogContent>
         </Dialog>
       </div>
