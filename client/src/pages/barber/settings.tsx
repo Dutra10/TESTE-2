@@ -10,11 +10,22 @@ import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
 
 export default function BarberSettings() {
-  const { barbershops, updateBarbershop } = useStore();
+  const { barbershops, updateBarbershop, currentUser } = useStore();
   const { toast } = useToast();
   
-  // Assuming single shop for now
-  const shop = barbershops[0];
+  // Get the current user's barbershop
+  const shop = barbershops.find(s => s.id === currentUser?.barbershopId);
+  
+  if (!shop) {
+    return (
+      <BarberLayout>
+        <div className="text-center py-12">
+          <h2 className="text-2xl font-bold text-white mb-4">Barbearia não encontrada</h2>
+          <p className="text-muted-foreground">Não conseguimos encontrar sua barbearia.</p>
+        </div>
+      </BarberLayout>
+    );
+  }
   
   const [formData, setFormData] = useState({
     name: shop.name,
