@@ -54,7 +54,7 @@ export default function BarberSettings() {
   // Generate public link with slug
   const slug = formData.slug.trim().toLowerCase() || 
     formData.name.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]/g, '');
-  const publicLink = `/barbearia/${slug}/agendar`;
+  const publicLink = `${window.location.origin}/barbearia/${slug}/agendar`;
 
   return (
     <BarberLayout>
