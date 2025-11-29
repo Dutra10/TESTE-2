@@ -14,9 +14,8 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <div className="container mx-auto flex h-16 items-center justify-between px-4">
-          <Link href="/client/dashboard" className="flex items-center gap-2 font-heading text-xl font-bold tracking-tight text-primary">
-             <img src={logoUrl} className="h-8 w-8 object-contain invert" alt="Logo" />
-             Agendei
+          <Link href="/client/dashboard" className="flex items-center">
+             <img src={logoUrl} className="h-10 w-auto object-contain hover:opacity-90 transition-opacity" alt="Agendei" />
           </Link>
           
           <nav className="flex items-center gap-4">

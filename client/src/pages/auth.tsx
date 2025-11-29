@@ -58,11 +58,12 @@ export default function AuthPage() {
 
       <div className="z-10 w-full max-w-md px-4 animate-in zoom-in-95 duration-500">
         <div className="mb-8 flex flex-col items-center text-center">
-          <div className="mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-primary/10 border border-primary/20 shadow-[0_0_30px_-5px_hsl(var(--primary)/0.3)]">
-             <img src={logoUrl} className="h-12 w-12 object-contain invert" alt="Logo" />
-          </div>
-          <h1 className="font-heading text-4xl font-bold text-white tracking-wide">Agendei</h1>
-          <p className="mt-2 text-muted-foreground">Sistema de gestão premium para barbearias</p>
+          <img 
+            src={logoUrl} 
+            className="h-32 w-auto object-contain mb-4 drop-shadow-2xl" 
+            alt="Agendei Logo" 
+          />
+          <p className="text-muted-foreground text-lg font-medium">Sistema de gestão premium para barbearias</p>
         </div>
 
         <Tabs defaultValue="barber" className="w-full">
