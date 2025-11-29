@@ -33,7 +33,7 @@ export default function BarberSettings() {
     });
   };
 
-  const publicLink = `${window.location.origin}/barbearia/${shop.slug}/agendar`;
+  const publicLink = `${window.location.origin}/barbearia/${formData.slug}/agendar`;
 
   return (
     <BarberLayout>
