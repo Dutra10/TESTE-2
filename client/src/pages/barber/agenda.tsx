@@ -106,35 +106,47 @@ export default function BarberAgenda() {
         <TableCell>{getClientNameById(app.clientId)}</TableCell>
         <TableCell>{getStatusBadge(app.status)}</TableCell>
         <TableCell className="text-right">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="h-8 w-8 p-0">
-                <span className="sr-only">Abrir menu</span>
-                <MoreHorizontal className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="bg-card border-white/10">
-              <DropdownMenuLabel>Ações</DropdownMenuLabel>
-              
-              {app.status === 'pending' && (
-                <DropdownMenuItem onClick={() => handleStatusChange(app.id, 'confirmed')} className="text-green-500 focus:text-green-400">
-                  <Check className="mr-2 h-4 w-4" /> Confirmar
-                </DropdownMenuItem>
-              )}
-              
-              {app.status === 'confirmed' && (
-                <DropdownMenuItem onClick={() => handleStatusChange(app.id, 'completed')} className="text-blue-500 focus:text-blue-400">
-                  <CheckCircle2 className="mr-2 h-4 w-4" /> Concluir Atendimento
-                </DropdownMenuItem>
-              )}
-              
-              {(app.status === 'pending' || app.status === 'confirmed') && (
-                <DropdownMenuItem onClick={() => handleStatusChange(app.id, 'cancelled')} className="text-destructive focus:text-destructive">
-                  <X className="mr-2 h-4 w-4" /> Cancelar
-                </DropdownMenuItem>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <div className="flex gap-2 justify-end">
+            {app.status === 'pending' && (
+              <>
+                <Button
+                  onClick={() => handleStatusChange(app.id, 'confirmed')}
+                  size="sm"
+                  className="bg-green-600 hover:bg-green-700 text-white"
+                >
+                  <Check className="h-4 w-4" />
+                </Button>
+                <Button
+                  onClick={() => handleStatusChange(app.id, 'cancelled')}
+                  size="sm"
+                  variant="outline"
+                  className="border-red-500/30 text-red-400 hover:bg-red-500/10"
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              </>
+            )}
+            
+            {app.status === 'confirmed' && (
+              <>
+                <Button
+                  onClick={() => handleStatusChange(app.id, 'completed')}
+                  size="sm"
+                  className="bg-blue-600 hover:bg-blue-700 text-white"
+                >
+                  <CheckCircle2 className="h-4 w-4" />
+                </Button>
+                <Button
+                  onClick={() => handleStatusChange(app.id, 'cancelled')}
+                  size="sm"
+                  variant="outline"
+                  className="border-red-500/30 text-red-400 hover:bg-red-500/10"
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              </>
+            )}
+          </div>
         </TableCell>
       </TableRow>
     );
