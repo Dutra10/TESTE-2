@@ -16,31 +16,49 @@ export default function AuthPage() {
   const { loginAsBarber, loginAsClient } = useStore();
   const { toast } = useToast();
   
-  const [barberEmail, setBarberEmail] = useState("barbeiro@exemplo.com");
-  const [barberPassword, setBarberPassword] = useState("123456");
-  const [clientEmail, setClientEmail] = useState("cliente@exemplo.com");
-  const [clientPassword, setClientPassword] = useState("123456");
+  const [barberEmail, setBarberEmail] = useState("");
+  const [barberPassword, setBarberPassword] = useState("");
+  const [barberName, setBarberName] = useState("");
+  const [barberShopName, setBarberShopName] = useState("");
+  const [clientEmail, setClientEmail] = useState("");
+  const [clientPassword, setClientPassword] = useState("");
+  const [clientName, setClientName] = useState("");
+  const [isCreatingAccount, setIsCreatingAccount] = useState(false);
+  const [isCreatingClient, setIsCreatingClient] = useState(false);
 
-  const handleBarberLogin = (e: React.FormEvent) => {
+  const handleBarberSignup = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!barberEmail || !barberPassword) return;
+    if (!barberEmail || !barberPassword || !barberName || !barberShopName) {
+      toast({
+        title: "Campos obrigatórios",
+        description: "Preencha todos os campos.",
+        variant: "destructive"
+      });
+      return;
+    }
     loginAsBarber(barberEmail);
     toast({
-      title: "Bem-vindo, Barbeiro!",
-      description: "Acesso ao painel administrativo concedido.",
+      title: "Conta criada com sucesso!",
+      description: "Bem-vindo ao Agendei, seu período de teste de 7 dias começou!",
     });
     setLocation("/barber/dashboard");
   };
 
-  const handleClientLogin = (e: React.FormEvent) => {
+  const handleClientSignup = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!clientEmail || !clientPassword) return;
+    if (!clientEmail || !clientPassword || !clientName) {
+      toast({
+        title: "Campos obrigatórios",
+        description: "Preencha todos os campos.",
+        variant: "destructive"
+      });
+      return;
+    }
     loginAsClient(clientEmail);
     toast({
       title: "Bem-vindo!",
       description: "Você pode agendar seu corte agora.",
     });
-    // Redirect to the first available barbershop for demo purposes
     setLocation("/barbearia/royal-cuts/agendar");
   };
 
@@ -81,17 +99,42 @@ export default function AuthPage() {
           <TabsContent value="barber">
             <Card className="border-white/10 bg-black/60 backdrop-blur-xl shadow-2xl">
               <CardHeader>
-                <CardTitle className="text-xl text-white">Painel do Barbeiro</CardTitle>
-                <CardDescription>Gerencie sua barbearia, agenda e finanças.</CardDescription>
+                <CardTitle className="text-xl text-white">Criar Conta - Barbeiro</CardTitle>
+                <CardDescription className="flex items-center gap-2">
+                  <span className="inline-block bg-primary/20 text-primary px-2 py-1 rounded text-xs font-bold">TESTE GRÁTIS 7 DIAS</span>
+                  Sem cartão necessário
+                </CardDescription>
               </CardHeader>
-              <form onSubmit={handleBarberLogin}>
+              <form onSubmit={handleBarberSignup}>
                 <CardContent className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="barber-name" className="text-white/80">Seu Nome</Label>
+                    <Input 
+                      id="barber-name" 
+                      type="text" 
+                      placeholder="João Silva" 
+                      value={barberName}
+                      onChange={(e) => setBarberName(e.target.value)}
+                      className="bg-white/5 border-white/10 text-white placeholder:text-white/30 focus-visible:ring-primary"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="shop-name" className="text-white/80">Nome da Barbearia</Label>
+                    <Input 
+                      id="shop-name" 
+                      type="text" 
+                      placeholder="Royal Cuts Barbershop" 
+                      value={barberShopName}
+                      onChange={(e) => setBarberShopName(e.target.value)}
+                      className="bg-white/5 border-white/10 text-white placeholder:text-white/30 focus-visible:ring-primary"
+                    />
+                  </div>
                   <div className="space-y-2">
                     <Label htmlFor="barber-email" className="text-white/80">Email</Label>
                     <Input 
                       id="barber-email" 
                       type="email" 
-                      placeholder="barbeiro@exemplo.com" 
+                      placeholder="seu@email.com" 
                       value={barberEmail}
                       onChange={(e) => setBarberEmail(e.target.value)}
                       className="bg-white/5 border-white/10 text-white placeholder:text-white/30 focus-visible:ring-primary"
@@ -111,7 +154,7 @@ export default function AuthPage() {
                 </CardContent>
                 <CardFooter>
                   <Button type="submit" className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold uppercase tracking-wide">
-                    Acessar Painel
+                    Criar Conta e Começar Teste
                   </Button>
                 </CardFooter>
               </form>
@@ -121,17 +164,28 @@ export default function AuthPage() {
           <TabsContent value="client">
             <Card className="border-white/10 bg-black/60 backdrop-blur-xl shadow-2xl">
               <CardHeader>
-                <CardTitle className="text-xl text-white">Área do Cliente</CardTitle>
+                <CardTitle className="text-xl text-white">Criar Conta - Cliente</CardTitle>
                 <CardDescription>Agende seu horário de forma rápida e fácil.</CardDescription>
               </CardHeader>
-              <form onSubmit={handleClientLogin}>
+              <form onSubmit={handleClientSignup}>
                 <CardContent className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="client-name" className="text-white/80">Seu Nome</Label>
+                    <Input 
+                      id="client-name" 
+                      type="text" 
+                      placeholder="Pedro Santos" 
+                      value={clientName}
+                      onChange={(e) => setClientName(e.target.value)}
+                      className="bg-white/5 border-white/10 text-white placeholder:text-white/30"
+                    />
+                  </div>
                   <div className="space-y-2">
                     <Label htmlFor="client-email" className="text-white/80">Email</Label>
                     <Input 
                       id="client-email" 
                       type="email" 
-                      placeholder="cliente@exemplo.com" 
+                      placeholder="seu@email.com" 
                       value={clientEmail}
                       onChange={(e) => setClientEmail(e.target.value)}
                       className="bg-white/5 border-white/10 text-white placeholder:text-white/30"
@@ -151,7 +205,7 @@ export default function AuthPage() {
                 </CardContent>
                 <CardFooter>
                   <Button type="submit" variant="secondary" className="w-full font-bold uppercase tracking-wide">
-                    Entrar como Cliente
+                    Criar Conta
                   </Button>
                 </CardFooter>
               </form>
