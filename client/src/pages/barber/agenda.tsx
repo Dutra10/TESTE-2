@@ -100,6 +100,8 @@ export default function BarberAgenda() {
     );
   };
 
+  const pendingCount = appointments.filter(a => a.status === 'pending').length;
+
   return (
     <BarberLayout>
       <div className="space-y-8">
@@ -113,7 +115,14 @@ export default function BarberAgenda() {
         <Tabs defaultValue="upcoming" className="space-y-4">
           <TabsList className="bg-card/50 border border-white/5">
             <TabsTrigger value="upcoming">Próximos</TabsTrigger>
-            <TabsTrigger value="pending">Pendentes</TabsTrigger>
+            <TabsTrigger value="pending" className="gap-2">
+              Pendentes
+              {pendingCount > 0 && (
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-yellow-500/20 text-xs font-bold text-yellow-500">
+                  {pendingCount}
+                </span>
+              )}
+            </TabsTrigger>
             <TabsTrigger value="history">Histórico</TabsTrigger>
           </TabsList>
 
@@ -136,10 +145,19 @@ export default function BarberAgenda() {
                   </TableHeader>
                   <TableBody>
                     {sortedAppointments
-                      .filter(app => !isPast(parseISO(app.date)) && app.status !== 'cancelled')
+                      .filter(app => {
+                        const date = parseISO(app.date);
+                        // Show if future OR if it's today (even if time passed)
+                        const isRelevant = !isPast(date) || isToday(date);
+                        return isRelevant && app.status !== 'cancelled';
+                      })
                       .map(app => <AppointmentRow key={app.id} app={app} />)
                     }
-                    {sortedAppointments.filter(app => !isPast(parseISO(app.date))).length === 0 && (
+                    {sortedAppointments.filter(app => {
+                        const date = parseISO(app.date);
+                        const isRelevant = !isPast(date) || isToday(date);
+                        return isRelevant && app.status !== 'cancelled';
+                      }).length === 0 && (
                       <TableRow>
                         <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
                           Nenhum agendamento futuro encontrado.
