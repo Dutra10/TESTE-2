@@ -17,11 +17,13 @@ export default function AuthPage() {
   const { toast } = useToast();
   
   const [barberEmail, setBarberEmail] = useState("barbeiro@exemplo.com");
+  const [barberPassword, setBarberPassword] = useState("123456");
   const [clientEmail, setClientEmail] = useState("cliente@exemplo.com");
+  const [clientPassword, setClientPassword] = useState("123456");
 
   const handleBarberLogin = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!barberEmail) return;
+    if (!barberEmail || !barberPassword) return;
     loginAsBarber(barberEmail);
     toast({
       title: "Bem-vindo, Barbeiro!",
@@ -32,7 +34,7 @@ export default function AuthPage() {
 
   const handleClientLogin = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!clientEmail) return;
+    if (!clientEmail || !clientPassword) return;
     loginAsClient(clientEmail);
     toast({
       title: "Bem-vindo!",
@@ -100,8 +102,8 @@ export default function AuthPage() {
                       id="barber-pass" 
                       type="password" 
                       placeholder="••••••••" 
-                      value="password" 
-                      readOnly
+                      value={barberPassword}
+                      onChange={(e) => setBarberPassword(e.target.value)}
                       className="bg-white/5 border-white/10 text-white placeholder:text-white/30 focus-visible:ring-primary"
                     />
                   </div>
@@ -140,8 +142,8 @@ export default function AuthPage() {
                       id="client-pass" 
                       type="password" 
                       placeholder="••••••••" 
-                      value="password" 
-                      readOnly
+                      value={clientPassword}
+                      onChange={(e) => setClientPassword(e.target.value)}
                       className="bg-white/5 border-white/10 text-white placeholder:text-white/30"
                     />
                   </div>
