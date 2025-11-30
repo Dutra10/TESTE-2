@@ -80,16 +80,21 @@ export async function registerRoutes(
     }
   });
 
-  // GET /api/appointments - Get all PENDING appointments (optionally filtered by barbershop)
+  // GET /api/appointments - Get all PENDING appointments for specific barbershop
   app.get("/api/appointments", (req, res) => {
     try {
       const barbershopId = req.query.barbershopId as string;
       
-      let appointments = appointmentsStore.filter(a => a.status === "pending");
-      if (barbershopId) {
-        appointments = appointments.filter(a => a.barbershopId === barbershopId);
+      if (!barbershopId) {
+        return res.status(400).json({ error: "barbershopId required" });
       }
       
+      // CRITICAL: Only return appointments for THIS barbershop
+      const appointments = appointmentsStore.filter(
+        a => a.barbershopId === barbershopId && a.status === "pending"
+      );
+      
+      console.log(`📋 Fetching pending appointments for ${barbershopId}: ${appointments.length} found`);
       res.json({ appointments });
     } catch (err) {
       res.status(500).json({ error: "Failed to fetch appointments" });

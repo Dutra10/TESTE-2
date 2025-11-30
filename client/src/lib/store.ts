@@ -260,6 +260,18 @@ export const useStore = create<AppState>()(
       },
 
       addAppointment: (app) => {
+        const { currentUser } = get();
+        if (!currentUser?.barbershopId) {
+          console.error("❌ Cannot add appointment: no barbershopId");
+          return;
+        }
+        
+        // CRITICAL: Validate barbershopId matches
+        if (app.barbershopId !== currentUser.barbershopId) {
+          console.error("❌ Cannot add appointment: barbershopId mismatch");
+          return;
+        }
+        
         // Calculate total price from all selected services
         const selectedServices = get().services.filter(s => app.serviceIds.includes(s.id));
         if (selectedServices.length === 0) return;
@@ -270,6 +282,7 @@ export const useStore = create<AppState>()(
           ...app,
           id: app.id || Math.random().toString(36).substr(2, 9),
           status: 'pending',
+          barbershopId: currentUser.barbershopId,
           price: app.price || totalPrice,
         };
         set((state) => ({ appointments: [...state.appointments, newApp] }));
@@ -314,13 +327,22 @@ export const useStore = create<AppState>()(
 
       syncAppointmentsFromAPI: async (barbershopId) => {
         try {
+          if (!barbershopId) {
+            console.error("❌ syncAppointmentsFromAPI: barbershopId not provided");
+            return;
+          }
+          
           const response = await fetch(`/api/appointments?barbershopId=${barbershopId}`);
           const data = await response.json();
+          
+          console.log(`🔄 Sincronizando agendamentos para barbershop ${barbershopId}:`, data.appointments?.length || 0);
+          
           if (data.appointments && Array.isArray(data.appointments)) {
+            // CRITICAL: Only set appointments from THIS barbershop
             set({ appointments: data.appointments });
           }
         } catch (err) {
-          console.error("Erro ao sincronizar agendamentos:", err);
+          console.error("❌ Erro ao sincronizar agendamentos:", err);
         }
       },
 
