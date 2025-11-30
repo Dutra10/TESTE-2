@@ -171,9 +171,24 @@ export const useStore = create<AppState>()(
             description: '',
           };
           
+          // Add to local store
           set((state) => ({
             barbershops: [...state.barbershops, newBarbershop]
           }));
+          
+          // Sync to backend API
+          fetch('/api/barbershops', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              name: newBarbershop.name,
+              slug: newBarbershop.slug,
+              ownerId: newBarbershop.ownerId,
+              phone: newBarbershop.phone,
+              address: newBarbershop.address,
+              description: newBarbershop.description,
+            })
+          }).catch(err => console.error('Error syncing barbershop:', err));
           
           barbershopId = newBarbershopId;
         }
