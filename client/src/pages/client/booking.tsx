@@ -5,9 +5,9 @@ import ClientLayout from "@/components/layout/ClientLayout";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
-import { format, addDays, isSameDay, setHours, setMinutes } from "date-fns";
+import { format, addDays, setHours, setMinutes } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { Check, Clock, Calendar as CalendarIcon, Scissors, Plus, X } from "lucide-react";
+import { Check, Clock, Calendar as CalendarIcon, Scissors } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { Separator } from "@/components/ui/separator";
@@ -16,77 +16,61 @@ import { pt } from "date-fns/locale";
 export default function BookingPage() {
   const [, params] = useRoute("/barbearia/:slug/agendar");
   const [, setLocation] = useLocation();
-  const { barbershops, addAppointment, currentUser } = useStore();
+  const { addAppointment, currentUser } = useStore();
   const { toast } = useToast();
-  const [apiShop, setApiShop] = useState<any>(null);
+  
+  const [shop, setShop] = useState<any>(null);
   const [shopServices, setShopServices] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
 
   const shopSlug = params?.slug;
 
+  // Load barbershop and services on mount
   useEffect(() => {
-    if (!shopSlug) {
-      setLoading(false);
-      return;
-    }
+    const loadData = async () => {
+      if (!shopSlug) {
+        setError(true);
+        setLoading(false);
+        return;
+      }
 
-    // First try local store
-    const localShop = barbershops.find(s => s.slug === shopSlug);
-    if (localShop) {
-      setApiShop(localShop);
-    }
-
-    // Load services by slug
-    const loadServices = async () => {
       try {
-        const res = await fetch(`/barbershop/${shopSlug}/services`);
-        if (res.ok) {
-          const data = await res.json();
-          setShopServices(Array.isArray(data) ? data : []);
-        } else {
-          // Try API for barbershop if not found by services
-          const shopRes = await fetch(`/api/barbershops/${shopSlug}`);
-          if (shopRes.ok) {
-            const shopData = await shopRes.json();
-            if (shopData.barbershop) {
-              setApiShop(shopData.barbershop);
-            }
-          }
-          setShopServices([]);
+        // Load barbershop
+        const shopRes = await fetch(`/api/barbershops/${shopSlug}`);
+        if (!shopRes.ok) {
+          console.error("Barbershop not found:", shopSlug);
+          setError(true);
+          setLoading(false);
+          return;
         }
+        
+        const shopData = await shopRes.json();
+        if (!shopData.barbershop) {
+          setError(true);
+          setLoading(false);
+          return;
+        }
+        
+        setShop(shopData.barbershop);
+
+        // Load services
+        const servicesRes = await fetch(`/barbershop/${shopSlug}/services`);
+        if (servicesRes.ok) {
+          const servicesData = await servicesRes.json();
+          setShopServices(Array.isArray(servicesData) ? servicesData : []);
+        }
+        
+        setLoading(false);
       } catch (err) {
-        console.error("Error loading services:", err);
-        setShopServices([]);
-      } finally {
+        console.error("Error loading booking page:", err);
+        setError(true);
         setLoading(false);
       }
     };
 
-    loadServices();
-  }, [shopSlug, barbershops]);
-
-  const shop = barbershops.find(s => s.slug === shopSlug) || apiShop;
-  
-  if (loading) {
-    return (
-      <ClientLayout>
-        <div className="text-center py-12">
-          <p className="text-muted-foreground">Carregando...</p>
-        </div>
-      </ClientLayout>
-    );
-  }
-  
-  if (!shop) {
-    return (
-      <ClientLayout>
-        <div className="text-center py-12">
-          <h1 className="text-2xl font-bold text-white mb-4">Barbearia não encontrada</h1>
-          <p className="text-muted-foreground">A barbearia que você está procurando não existe.</p>
-        </div>
-      </ClientLayout>
-    );
-  }
+    loadData();
+  }, [shopSlug]); // Only depends on shopSlug, not on global store
 
   // Steps: 0 = Service, 1 = Date/Time, 2 = Confirm
   const [step, setStep] = useState(0);
@@ -99,7 +83,7 @@ export default function BookingPage() {
     "09:00", "10:00", "11:00", "13:00", "14:00", "15:00", "16:00", "17:00", "18:00", "19:00"
   ];
 
-  const handleServiceToggle = (service: Service) => {
+  const handleServiceToggle = (service: any) => {
     setSelectedServices(prev => 
       prev.find(s => s.id === service.id)
         ? prev.filter(s => s.id !== service.id)
@@ -123,8 +107,8 @@ export default function BookingPage() {
     setSelectedTime(time);
   };
 
-  const totalPrice = selectedServices.reduce((sum, s) => sum + s.price, 0);
-  const totalDuration = selectedServices.reduce((sum, s) => sum + s.durationMinutes, 0);
+  const totalPrice = selectedServices.reduce((sum: number, s: any) => sum + s.price, 0);
+  const totalDuration = selectedServices.reduce((sum: number, s: any) => sum + s.durationMinutes, 0);
 
   const handleConfirm = async () => {
     if (selectedServices.length === 0 || !date || !selectedTime) return;
@@ -136,6 +120,15 @@ export default function BookingPage() {
         variant: "destructive"
       });
       setLocation("/auth");
+      return;
+    }
+
+    if (!shop) {
+      toast({
+        title: "Erro",
+        description: "Barbearia não encontrada.",
+        variant: "destructive"
+      });
       return;
     }
 
@@ -153,7 +146,7 @@ export default function BookingPage() {
           serviceIds: selectedServices.map(s => s.id),
           date: appointmentDate.toISOString(),
           notes: "Agendado via site",
-          price: selectedServices.reduce((sum, s) => sum + s.price, 0),
+          price: selectedServices.reduce((sum: number, s: any) => sum + s.price, 0),
         }),
       });
 
@@ -170,7 +163,7 @@ export default function BookingPage() {
         serviceIds: selectedServices.map(s => s.id),
         date: appointmentDate.toISOString(),
         notes: "Agendado via site",
-        price: selectedServices.reduce((sum, s) => sum + s.price, 0),
+        price: selectedServices.reduce((sum: number, s: any) => sum + s.price, 0),
       });
 
       toast({
@@ -178,16 +171,9 @@ export default function BookingPage() {
         description: `Te esperamos dia ${format(date, 'dd/MM')} às ${selectedTime}.`,
       });
 
-      // Refresh barber's appointments list immediately
-      const barberShop = barbershops.find(s => s.id === shop.id);
-      if (barberShop?.ownerId) {
-        setTimeout(() => {
-          window.dispatchEvent(new CustomEvent('appointmentCreated', { detail: { barbershopId: shop.id } }));
-        }, 100);
-      }
-
       setLocation("/client/appointments");
     } catch (err) {
+      console.error("Error confirming appointment:", err);
       toast({
         title: "Erro ao confirmar",
         description: "Houve um problema ao criar o agendamento.",
@@ -196,6 +182,30 @@ export default function BookingPage() {
     }
   };
 
+  // Loading state
+  if (loading) {
+    return (
+      <ClientLayout>
+        <div className="text-center py-12">
+          <p className="text-muted-foreground">Carregando...</p>
+        </div>
+      </ClientLayout>
+    );
+  }
+
+  // Error state
+  if (error || !shop) {
+    return (
+      <ClientLayout>
+        <div className="text-center py-12">
+          <h1 className="text-2xl font-bold text-white mb-4">Barbearia não encontrada</h1>
+          <p className="text-muted-foreground">A barbearia que você está procurando não existe.</p>
+        </div>
+      </ClientLayout>
+    );
+  }
+
+  // Main render
   return (
     <ClientLayout>
       <div className="grid gap-8 md:grid-cols-[1fr_300px]">
@@ -231,43 +241,49 @@ export default function BookingPage() {
               <div className="bg-blue-500/10 border border-blue-500/20 rounded-lg p-4">
                 <p className="text-sm text-blue-400">Dica: Você pode selecionar múltiplos serviços! Por exemplo, Corte + Barba para uma experiência completa.</p>
               </div>
-              <div className="grid gap-4 md:grid-cols-2">
-                {shopServices.map((service) => {
-                  const isSelected = selectedServices.find(s => s.id === service.id);
-                  return (
-                    <Card 
-                      key={service.id} 
-                      className={cn(
-                        "cursor-pointer transition-all hover:border-primary group",
-                        isSelected 
-                          ? "border-primary bg-primary/10 ring-2 ring-primary/50" 
-                          : "border-white/10 hover:bg-primary/5"
-                      )}
-                      onClick={() => handleServiceToggle(service)}
-                    >
-                      <CardHeader>
-                        <CardTitle className="flex justify-between items-center">
-                          <span>{service.name}</span>
-                          <span className={cn("text-lg", isSelected ? "text-primary font-bold" : "text-muted-foreground")}>
-                            R$ {service.price.toFixed(2)}
-                          </span>
-                        </CardTitle>
-                        <CardDescription className="flex items-center gap-2">
-                          <Clock className="h-3 w-3" /> {service.durationMinutes} min
-                        </CardDescription>
-                      </CardHeader>
-                      <CardContent className="flex items-start justify-between">
-                        <p className="text-sm text-muted-foreground">{service.description}</p>
-                        {isSelected && (
-                          <div className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-white ml-2 flex-shrink-0">
-                            <Check className="h-4 w-4" />
-                          </div>
+              {shopServices.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground">
+                  <p>Nenhum serviço disponível no momento</p>
+                </div>
+              ) : (
+                <div className="grid gap-4 md:grid-cols-2">
+                  {shopServices.map((service: any) => {
+                    const isSelected = selectedServices.find(s => s.id === service.id);
+                    return (
+                      <Card 
+                        key={service.id} 
+                        className={cn(
+                          "cursor-pointer transition-all hover:border-primary group",
+                          isSelected 
+                            ? "border-primary bg-primary/10 ring-2 ring-primary/50" 
+                            : "border-white/10 hover:bg-primary/5"
                         )}
-                      </CardContent>
-                    </Card>
-                  );
-                })}
-              </div>
+                        onClick={() => handleServiceToggle(service)}
+                      >
+                        <CardHeader>
+                          <CardTitle className="flex justify-between items-center">
+                            <span>{service.name}</span>
+                            <span className={cn("text-lg", isSelected ? "text-primary font-bold" : "text-muted-foreground")}>
+                              R$ {service.price.toFixed(2)}
+                            </span>
+                          </CardTitle>
+                          <CardDescription className="flex items-center gap-2">
+                            <Clock className="h-3 w-3" /> {service.durationMinutes} min
+                          </CardDescription>
+                        </CardHeader>
+                        <CardContent className="flex items-start justify-between">
+                          <p className="text-sm text-muted-foreground">{service.description}</p>
+                          {isSelected && (
+                            <div className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-white ml-2 flex-shrink-0">
+                              <Check className="h-4 w-4" />
+                            </div>
+                          )}
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
+                </div>
+              )}
               <div className="flex justify-end">
                 <Button 
                   onClick={handleContinueToTime}
