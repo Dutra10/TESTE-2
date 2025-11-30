@@ -98,7 +98,7 @@ export default function AuthPage() {
       return;
     }
 
-    const success = await registerAccount({
+    const result = await registerAccount({
       email: signupEmail,
       password: signupPassword,
       name: signupName,
@@ -106,7 +106,7 @@ export default function AuthPage() {
       shopName: signupShopName
     });
 
-    if (!success) {
+    if (!result.success) {
       toast({
         title: "Email já cadastrado",
         description: "Este email já possui uma conta.",
@@ -124,7 +124,7 @@ export default function AuthPage() {
     setLocation("/barber/dashboard");
   };
 
-  const handleClientSignup = (e: React.FormEvent) => {
+  const handleClientSignup = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!signupName || !signupEmail || !signupPassword) {
       toast({
@@ -135,14 +135,14 @@ export default function AuthPage() {
       return;
     }
 
-    const success = registerAccount({
+    const result = await registerAccount({
       email: signupEmail,
       password: signupPassword,
       name: signupName,
       role: 'client'
     });
 
-    if (!success) {
+    if (!result.success) {
       toast({
         title: "Email já cadastrado",
         description: "Este email já possui uma conta.",

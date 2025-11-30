@@ -110,7 +110,7 @@ interface AppState {
   registeredAccounts: RegisteredAccount[];
   
   // Actions
-  registerAccount: (account: RegisteredAccount) => Promise<boolean>;
+  registerAccount: (account: RegisteredAccount) => Promise<{ success: boolean; barbershopSlug?: string }>;
   loginAsBarber: (email: string, password: string) => boolean;
   loginAsClient: (email: string, password: string) => boolean;
   logout: () => void;
@@ -145,10 +145,11 @@ export const useStore = create<AppState>()(
       registerAccount: async (account) => {
         const { registeredAccounts, barbershops } = get();
         if (registeredAccounts.some(a => a.email === account.email)) {
-          return false; // Email already exists
+          return { success: false }; // Email already exists
         }
 
         let barbershopId = undefined;
+        let barbershopSlug = undefined;
         
         // If registering a barber, create an empty barbershop for them
         if (account.role === 'barber') {
@@ -170,6 +171,8 @@ export const useStore = create<AppState>()(
             address: '',
             description: '',
           };
+          
+          barbershopSlug = slugName;
           
           // Add to local store
           set((state) => ({
@@ -224,7 +227,7 @@ export const useStore = create<AppState>()(
         set((state) => ({
           registeredAccounts: [...state.registeredAccounts, accountWithShop]
         }));
-        return true;
+        return { success: true, barbershopSlug };
       },
 
       loginAsBarber: (email, password) => {
