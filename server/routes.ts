@@ -277,6 +277,29 @@ export async function registerRoutes(
     }
   });
 
+  // PUT /api/services/:id - Toggle service active status
+  app.put("/api/services/:id", (req, res) => {
+    try {
+      const { id } = req.params;
+      const { barbershopId, active } = req.body;
+      
+      if (!barbershopId || active === undefined) {
+        return res.status(400).json({ error: "barbershopId and active required" });
+      }
+      
+      const service = servicesStore.find(s => s.id === id && s.barbershopId === barbershopId);
+      if (!service) {
+        return res.status(404).json({ error: "Service not found" });
+      }
+      
+      service.active = active;
+      console.log(`🔄 Service ${id} active status: ${active}`);
+      res.json({ success: true, service });
+    } catch (err) {
+      res.status(500).json({ error: "Failed to update service" });
+    }
+  });
+
   // DELETE /api/services/:id - Delete service
   app.delete("/api/services/:id", (req, res) => {
     try {

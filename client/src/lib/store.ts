@@ -385,11 +385,29 @@ export const useStore = create<AppState>()(
         const { currentUser } = get();
         if (!currentUser?.barbershopId) return;
         
+        const service = get().services.find(s => s.id === id);
+        if (!service) return;
+        
+        const newActive = !service.active;
+        
         set((state) => ({
           services: state.services.map((s) =>
-            s.id === id && s.barbershopId === currentUser.barbershopId ? { ...s, active: !s.active } : s
+            s.id === id && s.barbershopId === currentUser.barbershopId ? { ...s, active: newActive } : s
           ),
         }));
+        
+        // Sync to backend
+        fetch(`/api/services/${id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            barbershopId: currentUser.barbershopId,
+            active: newActive
+          })
+        })
+        .then(res => res.json())
+        .then(data => console.log(`✅ Serviço ${id} toggled para:`, newActive))
+        .catch(err => console.error('❌ Erro ao sincronizar serviço:', err));
       },
 
       deleteService: (id) => {
