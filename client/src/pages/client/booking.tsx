@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRoute, useLocation } from "wouter";
 import { useStore, Service } from "@/lib/store";
 import ClientLayout from "@/components/layout/ClientLayout";
@@ -18,9 +18,41 @@ export default function BookingPage() {
   const [, setLocation] = useLocation();
   const { barbershops, services, addAppointment, currentUser } = useStore();
   const { toast } = useToast();
+  const [apiShop, setApiShop] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
 
   const shopSlug = params?.slug;
-  const shop = barbershops.find(s => s.slug === shopSlug);
+  let shop = barbershops.find(s => s.slug === shopSlug) || apiShop;
+
+  useEffect(() => {
+    if (shopSlug && !shop) {
+      // Try to load from API
+      fetch(`/api/barbershops/${shopSlug}`)
+        .then(r => r.json())
+        .then(data => {
+          if (data.barbershop) {
+            setApiShop(data.barbershop);
+          }
+          setLoading(false);
+        })
+        .catch(err => {
+          console.error("Error loading barbershop:", err);
+          setLoading(false);
+        });
+    } else {
+      setLoading(false);
+    }
+  }, [shopSlug, shop]);
+  
+  if (loading) {
+    return (
+      <ClientLayout>
+        <div className="text-center py-12">
+          <p className="text-muted-foreground">Carregando...</p>
+        </div>
+      </ClientLayout>
+    );
+  }
   
   if (!shop) {
     return (

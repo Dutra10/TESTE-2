@@ -5,7 +5,20 @@ import { storage } from "./storage";
 
 // In-memory store for appointments (acts as server-side state)
 const appointmentsStore: any[] = [];
+const barbershopsStore: any[] = [
+  {
+    id: "shop-1",
+    name: "Royal Cuts Barbershop",
+    slug: "royal-cuts",
+    ownerId: "barber-1",
+    phone: "(11) 99999-8888",
+    address: "Rua Augusta, 1500 - São Paulo, SP",
+    description: "Classic cuts, hot towel shaves, and a premium experience."
+  }
+];
+const servicesStore: any[] = [];
 let appointmentIdCounter = 0;
+let barbershopIdCounter = 1;
 
 // Store connected clients per barbershop
 const barberConnections = new Map<string, Set<any>>();
@@ -123,6 +136,98 @@ export async function registerRoutes(
     } catch (err) {
       console.error("❌ Error updating appointment:", err);
       res.status(500).json({ error: "Failed to update appointment" });
+    }
+  });
+
+  // GET /api/barbershops - List all barbershops
+  app.get("/api/barbershops", (req, res) => {
+    try {
+      console.log(`📍 Listing ${barbershopsStore.length} barbershops`);
+      res.json({ barbershops: barbershopsStore });
+    } catch (err) {
+      res.status(500).json({ error: "Failed to fetch barbershops" });
+    }
+  });
+
+  // GET /api/barbershops/:slug - Get barbershop by slug
+  app.get("/api/barbershops/:slug", (req, res) => {
+    try {
+      const { slug } = req.params;
+      const shop = barbershopsStore.find(s => s.slug === slug);
+      
+      if (!shop) {
+        console.error(`❌ Barbershop with slug ${slug} not found`);
+        return res.status(404).json({ error: "Barbershop not found" });
+      }
+      
+      res.json({ barbershop: shop });
+    } catch (err) {
+      res.status(500).json({ error: "Failed to fetch barbershop" });
+    }
+  });
+
+  // POST /api/barbershops - Create new barbershop
+  app.post("/api/barbershops", (req, res) => {
+    try {
+      const { name, slug, phone, address, description } = req.body;
+      
+      if (!name || !slug) {
+        return res.status(400).json({ error: "name and slug required" });
+      }
+      
+      const newShop = {
+        id: `shop-${++barbershopIdCounter}`,
+        name,
+        slug,
+        ownerId: req.body.ownerId || `owner-${Math.random().toString(36).substr(2, 9)}`,
+        phone: phone || "",
+        address: address || "",
+        description: description || ""
+      };
+      
+      barbershopsStore.push(newShop);
+      console.log(`✅ Barbershop created: ${newShop.id}`);
+      res.json({ success: true, barbershop: newShop });
+    } catch (err) {
+      res.status(500).json({ error: "Failed to create barbershop" });
+    }
+  });
+
+  // GET /api/services/:barbershopId - Get services for barbershop
+  app.get("/api/services/:barbershopId", (req, res) => {
+    try {
+      const { barbershopId } = req.params;
+      const services = servicesStore.filter(s => s.barbershopId === barbershopId && s.active);
+      console.log(`📋 Fetching ${services.length} services for barbershop ${barbershopId}`);
+      res.json({ services });
+    } catch (err) {
+      res.status(500).json({ error: "Failed to fetch services" });
+    }
+  });
+
+  // POST /api/services - Create new service
+  app.post("/api/services", (req, res) => {
+    try {
+      const { barbershopId, name, price, durationMinutes, description } = req.body;
+      
+      if (!barbershopId || !name) {
+        return res.status(400).json({ error: "barbershopId and name required" });
+      }
+      
+      const newService = {
+        id: `svc-${Math.random().toString(36).substr(2, 9)}`,
+        barbershopId,
+        name,
+        price: price || 0,
+        durationMinutes: durationMinutes || 30,
+        description: description || "",
+        active: true
+      };
+      
+      servicesStore.push(newService);
+      res.json({ success: true, service: newService });
+    } catch (err) {
+      res.status(500).json({ error: "Failed to create service" });
     }
   });
 
