@@ -27,12 +27,23 @@ export default function BarberSettings() {
     );
   }
   
+  const defaultWorkingHours = {
+    monday: { enabled: true, start: "09:00", end: "18:00" },
+    tuesday: { enabled: true, start: "09:00", end: "18:00" },
+    wednesday: { enabled: true, start: "09:00", end: "18:00" },
+    thursday: { enabled: true, start: "09:00", end: "18:00" },
+    friday: { enabled: true, start: "09:00", end: "18:00" },
+    saturday: { enabled: true, start: "09:00", end: "13:00" },
+    sunday: { enabled: false, start: "09:00", end: "18:00" },
+  };
+
   const [formData, setFormData] = useState({
     name: shop.name,
     phone: shop.phone,
     address: shop.address,
     description: shop.description,
-    slug: shop.slug
+    slug: shop.slug,
+    workingHours: shop.workingHours || defaultWorkingHours
   });
 
   const handleSave = (e: React.FormEvent) => {
@@ -122,6 +133,78 @@ export default function BarberSettings() {
               </div>
 
               <Button type="submit" className="bg-primary text-primary-foreground">Salvar Alterações</Button>
+            </form>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-card/50 border-white/5">
+          <CardHeader>
+            <CardTitle>Horários de Funcionamento</CardTitle>
+            <CardDescription>Configure os dias e horários que você atende.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleSave} className="space-y-4">
+              {Object.entries(formData.workingHours).map(([day, hours]: [string, any]) => (
+                <div key={day} className="flex items-center gap-4 p-3 bg-black/30 rounded-md border border-white/5">
+                  <div className="w-24">
+                    <Label className="capitalize text-sm font-medium">
+                      {day === 'monday' ? 'Segunda' : 
+                       day === 'tuesday' ? 'Terça' : 
+                       day === 'wednesday' ? 'Quarta' : 
+                       day === 'thursday' ? 'Quinta' : 
+                       day === 'friday' ? 'Sexta' : 
+                       day === 'saturday' ? 'Sábado' : 'Domingo'}
+                    </Label>
+                  </div>
+                  
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={hours.enabled}
+                      onChange={(e) => setFormData({
+                        ...formData,
+                        workingHours: {
+                          ...formData.workingHours,
+                          [day]: { ...hours, enabled: e.target.checked }
+                        }
+                      })}
+                      className="w-4 h-4 cursor-pointer"
+                    />
+                    <span className="text-sm text-muted-foreground">Aberto</span>
+                  </div>
+
+                  {hours.enabled && (
+                    <>
+                      <Input
+                        type="time"
+                        value={hours.start}
+                        onChange={(e) => setFormData({
+                          ...formData,
+                          workingHours: {
+                            ...formData.workingHours,
+                            [day]: { ...hours, start: e.target.value }
+                          }
+                        })}
+                        className="w-24 bg-white/5 border-white/10"
+                      />
+                      <span className="text-muted-foreground">até</span>
+                      <Input
+                        type="time"
+                        value={hours.end}
+                        onChange={(e) => setFormData({
+                          ...formData,
+                          workingHours: {
+                            ...formData.workingHours,
+                            [day]: { ...hours, end: e.target.value }
+                          }
+                        })}
+                        className="w-24 bg-white/5 border-white/10"
+                      />
+                    </>
+                  )}
+                </div>
+              ))}
+              <Button type="submit" className="bg-primary text-primary-foreground">Salvar Horários</Button>
             </form>
           </CardContent>
         </Card>

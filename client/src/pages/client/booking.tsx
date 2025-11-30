@@ -78,10 +78,27 @@ export default function BookingPage() {
   const [date, setDate] = useState<Date | undefined>(new Date());
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
 
-  // Mock time slots
-  const timeSlots = [
-    "09:00", "10:00", "11:00", "13:00", "14:00", "15:00", "16:00", "17:00", "18:00", "19:00"
-  ];
+  // Generate time slots from barbershop hours
+  const generateTimeSlots = () => {
+    if (!shop?.workingHours || !date) return ["09:00", "10:00", "11:00", "13:00", "14:00", "15:00", "16:00", "17:00", "18:00"];
+    
+    const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+    const dayKey = dayNames[date.getDay()] as keyof typeof shop.workingHours;
+    const dayHours = shop.workingHours[dayKey];
+    
+    if (!dayHours?.enabled) return [];
+    
+    const slots = [];
+    const [startHour, startMin] = dayHours.start.split(':').map(Number);
+    const [endHour, endMin] = dayHours.end.split(':').map(Number);
+    
+    for (let h = startHour; h < endHour; h++) {
+      slots.push(`${String(h).padStart(2, '0')}:00`);
+    }
+    return slots;
+  };
+
+  const timeSlots = generateTimeSlots();
 
   const handleServiceToggle = (service: any) => {
     setSelectedServices(prev => 
@@ -317,21 +334,27 @@ export default function BookingPage() {
 
                 <div className="space-y-4">
                   <h3 className="font-heading text-lg font-medium">Horários Disponíveis</h3>
-                  <div className="grid grid-cols-3 gap-2">
-                    {timeSlots.map((time) => (
-                      <Button
-                        key={time}
-                        variant={selectedTime === time ? "default" : "outline"}
-                        className={cn(
-                          "w-full", 
-                          selectedTime === time ? "bg-primary text-primary-foreground border-primary" : "border-white/10 hover:border-primary/50"
-                        )}
-                        onClick={() => handleTimeSelect(time)}
-                      >
-                        {time}
-                      </Button>
-                    ))}
-                  </div>
+                  {timeSlots.length === 0 ? (
+                    <div className="p-4 bg-yellow-500/10 border border-yellow-500/30 rounded-md text-center text-yellow-400">
+                      <p className="text-sm">Barbearia fechada neste dia</p>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-3 gap-2">
+                      {timeSlots.map((time) => (
+                        <Button
+                          key={time}
+                          variant={selectedTime === time ? "default" : "outline"}
+                          className={cn(
+                            "w-full", 
+                            selectedTime === time ? "bg-primary text-primary-foreground border-primary" : "border-white/10 hover:border-primary/50"
+                          )}
+                          onClick={() => handleTimeSelect(time)}
+                        >
+                          {time}
+                        </Button>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
               

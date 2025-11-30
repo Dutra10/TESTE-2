@@ -6,6 +6,16 @@ import { addDays, subDays, format, startOfMonth, endOfMonth, isWithinInterval } 
 
 export type UserRole = 'barber' | 'client';
 
+export interface WorkingHours {
+  monday: { enabled: boolean; start: string; end: string };
+  tuesday: { enabled: boolean; start: string; end: string };
+  wednesday: { enabled: boolean; start: string; end: string };
+  thursday: { enabled: boolean; start: string; end: string };
+  friday: { enabled: boolean; start: string; end: string };
+  saturday: { enabled: boolean; start: string; end: string };
+  sunday: { enabled: boolean; start: string; end: string };
+}
+
 export interface Barbershop {
   id: string;
   name: string;
@@ -17,6 +27,7 @@ export interface Barbershop {
   address: string;
   description: string;
   themeColor?: string;
+  workingHours?: WorkingHours;
 }
 
 export interface User {
