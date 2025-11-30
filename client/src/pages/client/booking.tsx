@@ -24,6 +24,7 @@ export default function BookingPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [bookedSlots, setBookedSlots] = useState<string[]>([]); // Track booked times
 
   const shopSlug = params?.slug;
 
@@ -38,6 +39,31 @@ export default function BookingPage() {
       }
     } catch (err) {
       console.error("Error loading services:", err);
+    }
+  };
+
+  // Function to load booked appointments
+  const loadBookedSlots = async (shopId: string, selectedDate: Date) => {
+    try {
+      const response = await fetch(`/api/appointments?barbershopId=${shopId}`);
+      if (response.ok) {
+        const data = await response.json();
+        const appointments = data.appointments || [];
+        
+        // Filter appointments for the selected date
+        const dateStr = format(selectedDate, 'yyyy-MM-dd');
+        const bookedTimes = appointments
+          .filter((apt: any) => {
+            const aptDate = format(new Date(apt.date), 'yyyy-MM-dd');
+            return aptDate === dateStr && apt.status !== 'cancelled';
+          })
+          .map((apt: any) => format(new Date(apt.date), 'HH:mm'));
+        
+        setBookedSlots(bookedTimes);
+        console.log("✅ Horários ocupados:", bookedTimes);
+      }
+    } catch (err) {
+      console.error("Error loading booked slots:", err);
     }
   };
 
@@ -110,9 +136,9 @@ export default function BookingPage() {
   const [date, setDate] = useState<Date | undefined>(new Date());
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
 
-  // Generate time slots from barbershop hours
+  // Generate time slots from barbershop hours, excluding booked slots
   const generateTimeSlots = () => {
-    if (!shop?.workingHours || !date) return ["09:00", "10:00", "11:00", "13:00", "14:00", "15:00", "16:00", "17:00", "18:00"];
+    if (!shop?.workingHours || !date) return [];
     
     const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
     const dayKey = dayNames[date.getDay()] as keyof typeof shop.workingHours;
@@ -132,7 +158,13 @@ export default function BookingPage() {
     while (currentMinutes < endMinutes) {
       const hours = Math.floor(currentMinutes / 60);
       const minutes = currentMinutes % 60;
-      slots.push(`${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`);
+      const timeSlot = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+      
+      // Only add if not already booked
+      if (!bookedSlots.includes(timeSlot)) {
+        slots.push(timeSlot);
+      }
+      
       currentMinutes += slotDuration;
     }
     
@@ -140,6 +172,13 @@ export default function BookingPage() {
   };
 
   const timeSlots = generateTimeSlots();
+
+  // Reload booked slots when date changes
+  useEffect(() => {
+    if (shop?.id && date) {
+      loadBookedSlots(shop.id, date);
+    }
+  }, [date, shop?.id]);
 
   const handleServiceToggle = (service: any) => {
     setSelectedServices(prev => 
