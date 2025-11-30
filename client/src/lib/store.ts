@@ -228,7 +228,7 @@ export const useStore = create<AppState>()(
       },
 
       loginAsBarber: (email, password) => {
-        const { registeredAccounts } = get();
+        const { registeredAccounts, barbershops } = get();
         const account = registeredAccounts.find(a => a.email === email && a.role === 'barber');
         
         if (!account || account.password !== password) {
@@ -250,6 +250,22 @@ export const useStore = create<AppState>()(
             },
           };
         });
+        
+        // Sync services from backend for this barbershop
+        const barbershop = barbershops.find(s => s.id === account.barbershopId);
+        if (barbershop) {
+          fetch(`/api/services/${account.barbershopId}`)
+            .then(res => res.json())
+            .then(data => {
+              if (data.services && Array.isArray(data.services)) {
+                set((state) => ({
+                  services: data.services
+                }));
+              }
+            })
+            .catch(err => console.error('❌ Error syncing services:', err));
+        }
+        
         return true;
       },
 
@@ -278,14 +294,15 @@ export const useStore = create<AppState>()(
         const { currentUser } = get();
         if (!currentUser?.barbershopId) return;
         
+        const tempId = Math.random().toString(36).substr(2, 9);
         const newService: Service = {
           ...service,
-          id: Math.random().toString(36).substr(2, 9),
+          id: tempId,
           barbershopId: currentUser.barbershopId,
           active: true,
         };
         
-        // Add to local store
+        // Add to local store with temp ID
         set((state) => ({ services: [...state.services, newService] }));
         
         // Sync to backend API
@@ -305,7 +322,20 @@ export const useStore = create<AppState>()(
             console.error('❌ Failed to sync service to backend:', res.status);
             return;
           }
-          console.log('✅ Service synced to backend:', service.name);
+          return res.json();
+        })
+        .then(data => {
+          if (!data.service) {
+            console.error('❌ No service returned from backend');
+            return;
+          }
+          // Update local store with backend ID
+          set((state) => ({
+            services: state.services.map(s =>
+              s.id === tempId ? { ...s, id: data.service.id } : s
+            )
+          }));
+          console.log('✅ Service synced to backend:', service.name, 'ID:', data.service.id);
         })
         .catch(err => console.error('❌ Error syncing service:', err));
       },
