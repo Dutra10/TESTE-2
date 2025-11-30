@@ -51,10 +51,8 @@ export default function BarberSettings() {
     });
   };
 
-  // Generate public link with slug
-  const slug = formData.slug.trim().toLowerCase() || 
-    formData.name.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]/g, '');
-  const publicLink = `${window.location.origin}/barbearia/${slug}/agendar`;
+  // Generate public link with slug - use the one from backend (shop.slug)
+  const publicLink = `${window.location.origin}/barbearia/${shop.slug}/agendar`;
 
   return (
     <BarberLayout>
