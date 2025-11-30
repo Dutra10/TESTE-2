@@ -173,10 +173,17 @@ export default function BookingPage() {
 
   const timeSlots = generateTimeSlots();
 
-  // Reload booked slots when date changes
+  // Reload booked slots when date changes, and auto-refresh every 5 seconds
   useEffect(() => {
     if (shop?.id && date) {
       loadBookedSlots(shop.id, date);
+      
+      // Auto-refresh booked slots every 5 seconds to catch rejections
+      const interval = setInterval(() => {
+        loadBookedSlots(shop.id, date);
+      }, 5000);
+      
+      return () => clearInterval(interval);
     }
   }, [date, shop?.id]);
 
