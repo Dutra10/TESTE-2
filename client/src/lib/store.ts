@@ -176,7 +176,7 @@ export const useStore = create<AppState>()(
             barbershops: [...state.barbershops, newBarbershop]
           }));
           
-          // Sync to backend API
+          // Sync to backend API with proper error handling
           fetch('/api/barbershops', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -188,7 +188,15 @@ export const useStore = create<AppState>()(
               address: newBarbershop.address,
               description: newBarbershop.description,
             })
-          }).catch(err => console.error('Error syncing barbershop:', err));
+          })
+          .then(res => {
+            if (!res.ok) {
+              console.error('❌ Failed to sync barbershop to backend:', res.status, res.statusText);
+              return;
+            }
+            console.log('✅ Barbershop synced to backend:', newBarbershop.slug);
+          })
+          .catch(err => console.error('❌ Error syncing barbershop to backend:', err));
           
           barbershopId = newBarbershopId;
         }
