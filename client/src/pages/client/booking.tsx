@@ -22,27 +22,37 @@ export default function BookingPage() {
   const [loading, setLoading] = useState(true);
 
   const shopSlug = params?.slug;
-  let shop = barbershops.find(s => s.slug === shopSlug) || apiShop;
 
   useEffect(() => {
-    if (shopSlug && !shop) {
-      // Try to load from API
-      fetch(`/api/barbershops/${shopSlug}`)
-        .then(r => r.json())
-        .then(data => {
-          if (data.barbershop) {
-            setApiShop(data.barbershop);
-          }
-          setLoading(false);
-        })
-        .catch(err => {
-          console.error("Error loading barbershop:", err);
-          setLoading(false);
-        });
-    } else {
+    if (!shopSlug) {
       setLoading(false);
+      return;
     }
-  }, [shopSlug, shop]);
+
+    // First try local store
+    const localShop = barbershops.find(s => s.slug === shopSlug);
+    if (localShop) {
+      setApiShop(localShop);
+      setLoading(false);
+      return;
+    }
+
+    // Then try API
+    fetch(`/api/barbershops/${shopSlug}`)
+      .then(r => r.json())
+      .then(data => {
+        if (data.barbershop) {
+          setApiShop(data.barbershop);
+        }
+        setLoading(false);
+      })
+      .catch(err => {
+        console.error("Error loading barbershop:", err);
+        setLoading(false);
+      });
+  }, [shopSlug, barbershops]);
+
+  const shop = barbershops.find(s => s.slug === shopSlug) || apiShop;
   
   if (loading) {
     return (
