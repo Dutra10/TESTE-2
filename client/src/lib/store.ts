@@ -430,34 +430,14 @@ export const useStore = create<AppState>()(
       },
 
       updateBarbershop: (shop) => {
-         const { currentUser, barbershops } = get();
+         const { currentUser } = get();
         if (!currentUser?.barbershopId) return;
         
-        const updatedShop = barbershops.find(s => s.id === currentUser.barbershopId);
-        if (!updatedShop) return;
-        
-        const merged = { ...updatedShop, ...shop };
-        
-        // Update local store
         set((state) => ({
           barbershops: state.barbershops.map((s) =>
-            s.id === currentUser.barbershopId ? merged : s
+            s.id === currentUser.barbershopId ? { ...s, ...shop } : s
           ),
         }));
-        
-        // Sync to backend
-        fetch('/api/barbershops', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            name: merged.name,
-            slug: merged.slug,
-            phone: merged.phone,
-            address: merged.address,
-            description: merged.description,
-            ownerId: merged.ownerId,
-          })
-        }).catch(err => console.error('Error updating barbershop on backend:', err));
       },
 
       getClientNameById: (clientId) => {
@@ -472,7 +452,7 @@ export const useStore = create<AppState>()(
       }
     }),
     {
-      name: 'barberpro-storage-v5',
+      name: 'barberpro-storage-v4',
     }
   )
 );
