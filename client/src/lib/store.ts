@@ -14,6 +14,7 @@ export interface WorkingHours {
   friday: { enabled: boolean; start: string; end: string };
   saturday: { enabled: boolean; start: string; end: string };
   sunday: { enabled: boolean; start: string; end: string };
+  slotDuration?: number; // Duration in minutes: 30 or 60
 }
 
 export interface Barbershop {

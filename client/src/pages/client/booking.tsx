@@ -89,12 +89,21 @@ export default function BookingPage() {
     if (!dayHours?.enabled) return [];
     
     const slots = [];
+    const slotDuration = shop.workingHours.slotDuration || 60; // Default to 1 hour
     const [startHour, startMin] = dayHours.start.split(':').map(Number);
     const [endHour, endMin] = dayHours.end.split(':').map(Number);
     
-    for (let h = startHour; h < endHour; h++) {
-      slots.push(`${String(h).padStart(2, '0')}:00`);
+    // Convert to minutes for easier calculation
+    let currentMinutes = startHour * 60 + startMin;
+    const endMinutes = endHour * 60 + endMin;
+    
+    while (currentMinutes < endMinutes) {
+      const hours = Math.floor(currentMinutes / 60);
+      const minutes = currentMinutes % 60;
+      slots.push(`${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`);
+      currentMinutes += slotDuration;
     }
+    
     return slots;
   };
 

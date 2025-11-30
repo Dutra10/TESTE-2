@@ -35,6 +35,7 @@ export default function BarberSettings() {
     friday: { enabled: true, start: "09:00", end: "18:00" },
     saturday: { enabled: true, start: "09:00", end: "13:00" },
     sunday: { enabled: false, start: "09:00", end: "18:00" },
+    slotDuration: 60,
   };
 
   const [formData, setFormData] = useState({
@@ -140,11 +141,44 @@ export default function BarberSettings() {
         <Card className="bg-card/50 border-white/5">
           <CardHeader>
             <CardTitle>Horários de Funcionamento</CardTitle>
-            <CardDescription>Configure os dias e horários que você atende.</CardDescription>
+            <CardDescription>Configure os dias, horários e intervalo de agendamentos.</CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSave} className="space-y-4">
-              {Object.entries(formData.workingHours).map(([day, hours]: [string, any]) => (
+              <div className="bg-blue-500/10 border border-blue-500/20 rounded-lg p-4 mb-4">
+                <Label className="text-sm font-medium text-blue-400 block mb-3">Intervalo de Agendamento</Label>
+                <div className="flex gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setFormData({
+                      ...formData,
+                      workingHours: { ...formData.workingHours, slotDuration: 30 }
+                    })}
+                    className={`flex-1 py-2 px-4 rounded-md font-medium transition-all ${
+                      formData.workingHours.slotDuration === 30
+                        ? "bg-blue-600 text-white"
+                        : "bg-white/5 border border-white/10 text-white hover:bg-white/10"
+                    }`}
+                  >
+                    30 minutos
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFormData({
+                      ...formData,
+                      workingHours: { ...formData.workingHours, slotDuration: 60 }
+                    })}
+                    className={`flex-1 py-2 px-4 rounded-md font-medium transition-all ${
+                      formData.workingHours.slotDuration === 60
+                        ? "bg-blue-600 text-white"
+                        : "bg-white/5 border border-white/10 text-white hover:bg-white/10"
+                    }`}
+                  >
+                    1 hora
+                  </button>
+                </div>
+              </div>
+              {Object.entries(formData.workingHours).filter(([day]) => !['slotDuration'].includes(day)).map(([day, hours]: [string, any]) => (
                 <div key={day} className="flex items-center gap-4 p-3 bg-black/30 rounded-md border border-white/5">
                   <div className="w-24">
                     <Label className="capitalize text-sm font-medium">
