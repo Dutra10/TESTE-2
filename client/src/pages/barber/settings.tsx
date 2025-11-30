@@ -44,7 +44,10 @@ export default function BarberSettings() {
     address: shop.address,
     description: shop.description,
     slug: shop.slug,
-    workingHours: shop.workingHours || defaultWorkingHours
+    workingHours: {
+      ...defaultWorkingHours,
+      ...shop.workingHours
+    }
   });
 
   const handleSave = (e: React.FormEvent) => {
@@ -55,6 +58,11 @@ export default function BarberSettings() {
     if (!slug) {
       slug = formData.name.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]/g, '');
     }
+    
+    console.log('💾 Salvando configurações:', { 
+      slotDuration: formData.workingHours.slotDuration, 
+      workingHours: formData.workingHours 
+    });
     
     updateBarbershop({ ...formData, slug });
     toast({

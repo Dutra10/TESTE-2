@@ -518,6 +518,11 @@ export const useStore = create<AppState>()(
          const { currentUser } = get();
         if (!currentUser?.barbershopId) return;
         
+        console.log('🔄 updateBarbershop recebeu:', { 
+          slotDuration: shop.workingHours?.slotDuration,
+          barbershopId: currentUser.barbershopId
+        });
+        
         set((state) => ({
           barbershops: state.barbershops.map((s) =>
             s.id === currentUser.barbershopId ? { ...s, ...shop } : s
