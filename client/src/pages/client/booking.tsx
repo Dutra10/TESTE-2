@@ -143,6 +143,7 @@ export default function BookingPage() {
         body: JSON.stringify({
           barbershopId: shop.id,
           clientId: currentUser.id,
+          clientName: currentUser.name,
           serviceIds: selectedServices.map(s => s.id),
           date: appointmentDate.toISOString(),
           notes: "Agendado via site",
@@ -160,6 +161,7 @@ export default function BookingPage() {
         id: createdAppointment.id,
         barbershopId: shop.id,
         clientId: currentUser.id,
+        clientName: currentUser.name,
         serviceIds: selectedServices.map(s => s.id),
         date: appointmentDate.toISOString(),
         notes: "Agendado via site",

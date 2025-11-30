@@ -47,6 +47,7 @@ export interface Appointment {
   id: string;
   barbershopId: string;
   clientId: string;
+  clientName?: string; // Name of the client who made the appointment
   serviceIds: string[]; // Multiple services in one appointment
   date: string; // ISO string
   status: AppointmentStatus;
@@ -264,7 +265,7 @@ export const useStore = create<AppState>()(
                 const backendBarbershop = data.barbershops.find(s => s.id === account.barbershopId);
                 if (backendBarbershop) {
                   set((state) => ({
-                    barbershops: state.barbershops.map((s: Barbershop) =>
+                    barbershops: state.barbershops.map((s) =>
                       s.id === account.barbershopId ? backendBarbershop : s
                     )
                   }));
@@ -504,7 +505,7 @@ export const useStore = create<AppState>()(
         }));
       },
 
-      getClientNameById: (clientId) => {
+      getClientNameById: (clientId: string) => {
         // Try to find by currentUser first (for current logged-in client)
         const { currentUser, registeredAccounts } = get();
         if (currentUser?.id === clientId) {

@@ -120,7 +120,7 @@ export default function BarberAgenda() {
             <span className="text-xs text-muted-foreground">R$ {app.price.toFixed(2)}</span>
           </div>
         </TableCell>
-        <TableCell>{getClientNameById(app.clientId)}</TableCell>
+        <TableCell>{app.clientName || getClientNameById(app.clientId)}</TableCell>
         <TableCell>{getStatusBadge(app.status)}</TableCell>
         <TableCell className="text-right">
           <div className="flex gap-2 justify-end">
@@ -338,7 +338,7 @@ export default function BarberAgenda() {
                       <div className="grid grid-cols-2 gap-4">
                         <div>
                           <p className="text-xs text-muted-foreground">Cliente</p>
-                          <p className="text-lg font-bold text-white">{getClientNameById(app.clientId)}</p>
+                          <p className="text-lg font-bold text-white">{app.clientName || getClientNameById(app.clientId)}</p>
                         </div>
                         <div>
                           <p className="text-xs text-muted-foreground">Serviço</p>
