@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { format, addDays, setHours, setMinutes } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { Check, Clock, Calendar as CalendarIcon, Scissors } from "lucide-react";
+import { Check, Clock, Calendar as CalendarIcon, Scissors, RefreshCw } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { Separator } from "@/components/ui/separator";
@@ -23,8 +23,30 @@ export default function BookingPage() {
   const [shopServices, setShopServices] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
   const shopSlug = params?.slug;
+
+  // Function to load services from backend
+  const loadServices = async (slug: string) => {
+    try {
+      const servicesRes = await fetch(`/barbershop/${slug}/services`);
+      if (servicesRes.ok) {
+        const servicesData = await servicesRes.json();
+        setShopServices(Array.isArray(servicesData) ? servicesData : []);
+        console.log("✅ Serviços carregados:", Array.isArray(servicesData) ? servicesData.length : 0);
+      }
+    } catch (err) {
+      console.error("Error loading services:", err);
+    }
+  };
+
+  // Refresh services manually
+  const handleRefreshServices = async () => {
+    setRefreshing(true);
+    await loadServices(shopSlug);
+    setRefreshing(false);
+  };
 
   // Load barbershop and services on mount
   useEffect(() => {
@@ -62,13 +84,16 @@ export default function BookingPage() {
         }
 
         // Load services
-        const servicesRes = await fetch(`/barbershop/${shopSlug}/services`);
-        if (servicesRes.ok) {
-          const servicesData = await servicesRes.json();
-          setShopServices(Array.isArray(servicesData) ? servicesData : []);
-        }
+        await loadServices(shopSlug);
         
         setLoading(false);
+        
+        // Auto-refresh services every 5 seconds to catch when barber enables/disables services
+        const interval = setInterval(() => {
+          loadServices(shopSlug);
+        }, 5000);
+        
+        return () => clearInterval(interval);
       } catch (err) {
         console.error("Error loading booking page:", err);
         setError(true);
@@ -273,8 +298,20 @@ export default function BookingPage() {
           {/* Step 1: Services */}
           {step === 0 && (
             <div className="space-y-6 animate-in slide-in-from-left-4 duration-500">
-              <div className="bg-blue-500/10 border border-blue-500/20 rounded-lg p-4">
-                <p className="text-sm text-blue-400">Dica: Você pode selecionar múltiplos serviços! Por exemplo, Corte + Barba para uma experiência completa.</p>
+              <div className="flex justify-between items-center">
+                <div className="bg-blue-500/10 border border-blue-500/20 rounded-lg p-4 flex-1">
+                  <p className="text-sm text-blue-400">Dica: Você pode selecionar múltiplos serviços! Por exemplo, Corte + Barba para uma experiência completa.</p>
+                </div>
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={handleRefreshServices}
+                  disabled={refreshing}
+                  className="ml-4"
+                  data-testid="button-refresh-services"
+                >
+                  <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
+                </Button>
               </div>
               {shopServices.length === 0 ? (
                 <div className="text-center py-8 text-muted-foreground">
