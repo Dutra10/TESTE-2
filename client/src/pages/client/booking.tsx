@@ -155,7 +155,7 @@ export default function BookingPage() {
     let currentMinutes = startHour * 60 + startMin;
     const endMinutes = endHour * 60 + endMin;
     
-    while (currentMinutes < endMinutes) {
+    while (currentMinutes <= endMinutes) {
       const hours = Math.floor(currentMinutes / 60);
       const minutes = currentMinutes % 60;
       const timeSlot = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
