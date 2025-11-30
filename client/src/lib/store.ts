@@ -259,7 +259,30 @@ export const useStore = create<AppState>()(
           barbershopId: currentUser.barbershopId,
           active: true,
         };
+        
+        // Add to local store
         set((state) => ({ services: [...state.services, newService] }));
+        
+        // Sync to backend API
+        fetch('/api/services', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            barbershopId: currentUser.barbershopId,
+            name: service.name,
+            price: service.price,
+            durationMinutes: service.durationMinutes,
+            description: service.description,
+          })
+        })
+        .then(res => {
+          if (!res.ok) {
+            console.error('❌ Failed to sync service to backend:', res.status);
+            return;
+          }
+          console.log('✅ Service synced to backend:', service.name);
+        })
+        .catch(err => console.error('❌ Error syncing service:', err));
       },
 
       toggleService: (id) => {
