@@ -251,5 +251,28 @@ export async function registerRoutes(
     }
   });
 
+  // DELETE /api/services/:id - Delete service
+  app.delete("/api/services/:id", (req, res) => {
+    try {
+      const { id } = req.params;
+      const { barbershopId } = req.body;
+      
+      if (!barbershopId) {
+        return res.status(400).json({ error: "barbershopId required" });
+      }
+      
+      const index = servicesStore.findIndex(s => s.id === id && s.barbershopId === barbershopId);
+      if (index === -1) {
+        return res.status(404).json({ error: "Service not found" });
+      }
+      
+      servicesStore.splice(index, 1);
+      console.log(`🗑️ Service ${id} deleted for barbershop ${barbershopId}`);
+      res.json({ success: true });
+    } catch (err) {
+      res.status(500).json({ error: "Failed to delete service" });
+    }
+  });
+
   return httpServer;
 }
