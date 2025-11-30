@@ -204,7 +204,11 @@ export const useStore = create<AppState>()(
               ),
               registeredAccounts: state.registeredAccounts.map(acc =>
                 acc.barbershopId === newBarbershopId ? { ...acc, barbershopId: backendBarbershop.id } : acc
-              )
+              ),
+              // CRITICAL: Update currentUser if logged in with old ID
+              currentUser: state.currentUser?.barbershopId === newBarbershopId 
+                ? { ...state.currentUser, barbershopId: backendBarbershop.id }
+                : state.currentUser
             }));
             
             // Update barbershopId to the backend ID for future operations
