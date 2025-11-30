@@ -523,6 +523,16 @@ export const useStore = create<AppState>()(
             s.id === currentUser.barbershopId ? { ...s, ...shop } : s
           ),
         }));
+        
+        // Sync to backend
+        fetch(`/api/barbershops/${currentUser.barbershopId}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(shop)
+        })
+        .then(res => res.json())
+        .then(data => console.log('✅ Barbershop atualizada no backend:', data.barbershop.workingHours?.slotDuration))
+        .catch(err => console.error('❌ Erro ao sincronizar barbearia:', err));
       },
 
       getClientNameById: (clientId: string) => {
