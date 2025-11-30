@@ -254,9 +254,26 @@ export const useStore = create<AppState>()(
           };
         });
         
-        // Sync services from backend for this barbershop
-        const barbershop = barbershops.find(s => s.id === account.barbershopId);
-        if (barbershop) {
+        // Sync barbershop and services from backend
+        if (account.barbershopId) {
+          // Fetch barbershop by ID from backend
+          fetch(`/api/barbershops`)
+            .then(res => res.json())
+            .then(data => {
+              if (data.barbershops && Array.isArray(data.barbershops)) {
+                const backendBarbershop = data.barbershops.find(s => s.id === account.barbershopId);
+                if (backendBarbershop) {
+                  set((state) => ({
+                    barbershops: state.barbershops.map((s: Barbershop) =>
+                      s.id === account.barbershopId ? backendBarbershop : s
+                    )
+                  }));
+                }
+              }
+            })
+            .catch(err => console.error('❌ Error syncing barbershop:', err));
+
+          // Fetch services from backend
           fetch(`/api/services/${account.barbershopId}`)
             .then(res => res.json())
             .then(data => {
