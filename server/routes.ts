@@ -261,12 +261,12 @@ export async function registerRoutes(
         return res.status(400).json({ error: "barbershopId required" });
       }
       
-      const index = servicesStore.findIndex(s => s.id === id && s.barbershopId === barbershopId);
-      if (index === -1) {
+      const service = servicesStore.find(s => s.id === id && s.barbershopId === barbershopId);
+      if (!service) {
         return res.status(404).json({ error: "Service not found" });
       }
       
-      servicesStore.splice(index, 1);
+      service.active = false;
       console.log(`🗑️ Service ${id} deleted for barbershop ${barbershopId}`);
       res.json({ success: true });
     } catch (err) {
