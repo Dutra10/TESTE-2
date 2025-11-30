@@ -16,7 +16,7 @@ import { pt } from "date-fns/locale";
 export default function BookingPage() {
   const [, params] = useRoute("/barbearia/:slug/agendar");
   const [, setLocation] = useLocation();
-  const { addAppointment, currentUser } = useStore();
+  const { addAppointment, currentUser, barbershops } = useStore();
   const { toast } = useToast();
   
   const [shop, setShop] = useState<any>(null);
@@ -36,23 +36,30 @@ export default function BookingPage() {
       }
 
       try {
-        // Load barbershop
-        const shopRes = await fetch(`/api/barbershops/${shopSlug}`);
-        if (!shopRes.ok) {
-          console.error("Barbershop not found:", shopSlug);
-          setError(true);
-          setLoading(false);
-          return;
-        }
+        // First try to get from Zustand store (has workingHours)
+        const storeShop = barbershops.find(b => b.slug === shopSlug);
         
-        const shopData = await shopRes.json();
-        if (!shopData.barbershop) {
-          setError(true);
-          setLoading(false);
-          return;
+        if (storeShop) {
+          setShop(storeShop);
+        } else {
+          // Fallback to API if not in store
+          const shopRes = await fetch(`/api/barbershops/${shopSlug}`);
+          if (!shopRes.ok) {
+            console.error("Barbershop not found:", shopSlug);
+            setError(true);
+            setLoading(false);
+            return;
+          }
+          
+          const shopData = await shopRes.json();
+          if (!shopData.barbershop) {
+            setError(true);
+            setLoading(false);
+            return;
+          }
+          
+          setShop(shopData.barbershop);
         }
-        
-        setShop(shopData.barbershop);
 
         // Load services
         const servicesRes = await fetch(`/barbershop/${shopSlug}/services`);
@@ -70,7 +77,7 @@ export default function BookingPage() {
     };
 
     loadData();
-  }, [shopSlug]); // Only depends on shopSlug, not on global store
+  }, [shopSlug, barbershops]); // Add barbershops to dependencies
 
   // Steps: 0 = Service, 1 = Date/Time, 2 = Confirm
   const [step, setStep] = useState(0);

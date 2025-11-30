@@ -59,11 +59,6 @@ export default function BarberSettings() {
       slug = formData.name.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]/g, '');
     }
     
-    console.log('💾 Salvando configurações:', { 
-      slotDuration: formData.workingHours.slotDuration, 
-      workingHours: formData.workingHours 
-    });
-    
     updateBarbershop({ ...formData, slug });
     toast({
       title: "Configurações salvas",
