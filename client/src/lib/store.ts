@@ -466,7 +466,7 @@ export const useStore = create<AppState>()(
       }
     }),
     {
-      name: 'barberpro-storage-v5',
+      name: 'barberpro-storage-v6',
     }
   )
 );
