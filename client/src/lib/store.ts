@@ -235,14 +235,20 @@ export const useStore = create<AppState>()(
           return false; // Invalid credentials
         }
 
-        set({
-          currentUser: {
-            id: 'barber-' + Math.random().toString(36).substr(2, 9),
-            name: account.name,
-            email,
-            role: 'barber',
-            barbershopId: account.barbershopId,
-          },
+        set((state) => {
+          // Filter services to only show the barbershop's own services
+          const filteredServices = state.services.filter(s => s.barbershopId === account.barbershopId);
+          
+          return {
+            services: filteredServices,
+            currentUser: {
+              id: 'barber-' + Math.random().toString(36).substr(2, 9),
+              name: account.name,
+              email,
+              role: 'barber',
+              barbershopId: account.barbershopId,
+            },
+          };
         });
         return true;
       },
@@ -320,8 +326,16 @@ export const useStore = create<AppState>()(
         if (!currentUser?.barbershopId) return;
         
         set((state) => ({
-          services: state.services.filter((s) => s.id !== id || s.barbershopId !== currentUser.barbershopId),
+          services: state.services.filter((s) => !(s.id === id && s.barbershopId === currentUser.barbershopId)),
         }));
+        
+        // Sync to backend API
+        fetch(`/api/services/${id}`, {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ barbershopId: currentUser.barbershopId })
+        })
+        .catch(err => console.error('❌ Error deleting service:', err));
       },
 
       addAppointment: (app) => {
