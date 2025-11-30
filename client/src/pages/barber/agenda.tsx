@@ -33,7 +33,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAgendaUpdates } from "@/hooks/useAgendaUpdates";
 
 export default function BarberAgenda() {
-  const { appointments, services, updateAppointmentStatus, getClientNameById, currentUser } = useStore();
+  const { appointments, services, updateAppointmentStatus, getClientNameById, currentUser, syncAppointmentsFromAPI } = useStore();
   const [updateCounter, setUpdateCounter] = useState(0);
   const [showNotificationPulse, setShowNotificationPulse] = useState(false);
   const [showNotificationModal, setShowNotificationModal] = useState(false);
@@ -89,15 +89,15 @@ export default function BarberAgenda() {
   };
 
   const handleStatusChange = async (id: string, status: AppointmentStatus) => {
+    console.log(`🎯 Clicou em botão: ID=${id}, novo status=${status}`);
     await updateAppointmentStatus(id, status);
     
-    // Sync with API to refresh list
-    if (currentUser?.barbershopId) {
-      setTimeout(() => {
-        // Trigger polling update
-        handleNewAppointment();
-      }, 100);
-    }
+    // Sync with API after 300ms to get fresh list
+    setTimeout(() => {
+      if (currentUser?.barbershopId) {
+        syncAppointmentsFromAPI(currentUser.barbershopId);
+      }
+    }, 300);
   };
 
   const AppointmentRow = ({ app }: { app: any }) => {

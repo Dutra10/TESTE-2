@@ -96,8 +96,13 @@ export async function registerRoutes(
       const { id } = req.params;
       const { status } = req.body;
       
+      console.log(`🔍 Procurando agendamento com ID: ${id}`);
+      console.log(`📋 Total de agendamentos no store: ${appointmentsStore.length}`);
+      console.log(`📋 IDs disponíveis: ${appointmentsStore.map(a => a.id).join(', ')}`);
+      
       const appointment = appointmentsStore.find(a => a.id === id);
       if (!appointment) {
+        console.error(`❌ Agendamento ${id} NÃO ENCONTRADO`);
         return res.status(404).json({ error: "Appointment not found" });
       }
       

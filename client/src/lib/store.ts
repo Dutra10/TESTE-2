@@ -271,6 +271,7 @@ export const useStore = create<AppState>()(
 
       updateAppointmentStatus: async (id, status) => {
         try {
+          console.log(`🔄 Atualizando agendamento ${id} para ${status}`);
           // Update on backend API
           const response = await fetch(`/api/appointments/${id}`, {
             method: "PUT",
@@ -278,7 +279,14 @@ export const useStore = create<AppState>()(
             body: JSON.stringify({ status }),
           });
 
-          if (!response.ok) throw new Error("Erro ao atualizar status");
+          console.log(`📡 Resposta do servidor: ${response.status}`);
+          if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || "Erro ao atualizar status");
+          }
+
+          const updatedAppointment = await response.json();
+          console.log(`✅ Agendamento atualizado:`, updatedAppointment);
 
           // Update local store
           set((state) => ({
@@ -287,7 +295,7 @@ export const useStore = create<AppState>()(
             ),
           }));
         } catch (err) {
-          console.error("Erro ao atualizar status do agendamento:", err);
+          console.error("❌ Erro ao atualizar status do agendamento:", err);
         }
       },
 
