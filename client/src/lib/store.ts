@@ -242,9 +242,14 @@ export const useStore = create<AppState>()(
         set((state) => {
           // Filter services to only show the barbershop's own services
           const filteredServices = state.services.filter(s => s.barbershopId === account.barbershopId);
+          // Filter appointments and expenses to only show this barbershop's data
+          const filteredAppointments = state.appointments.filter(a => a.barbershopId === account.barbershopId);
+          const filteredExpenses = state.expenses.filter(e => e.barbershopId === account.barbershopId);
           
           return {
             services: filteredServices,
+            appointments: filteredAppointments,
+            expenses: filteredExpenses,
             currentUser: {
               id: 'barber-' + Math.random().toString(36).substr(2, 9),
               name: account.name,
@@ -298,14 +303,17 @@ export const useStore = create<AppState>()(
           return false; // Invalid credentials
         }
 
-        set({
+        set((state) => ({
+          // Clear previous user's data for fresh client session
+          appointments: [],
+          expenses: [],
           currentUser: {
             id: 'client-' + Math.random().toString(36).substr(2, 9),
             name: account.name,
             email,
             role: 'client',
           },
-        });
+        }));
         return true;
       },
 
