@@ -110,7 +110,7 @@ interface AppState {
   registeredAccounts: RegisteredAccount[];
   
   // Actions
-  registerAccount: (account: RegisteredAccount) => boolean;
+  registerAccount: (account: RegisteredAccount) => Promise<boolean>;
   loginAsBarber: (email: string, password: string) => boolean;
   loginAsClient: (email: string, password: string) => boolean;
   logout: () => void;
@@ -142,7 +142,7 @@ export const useStore = create<AppState>()(
       expenses: [],
       registeredAccounts: [],
 
-      registerAccount: (account) => {
+      registerAccount: async (account) => {
         const { registeredAccounts, barbershops } = get();
         if (registeredAccounts.some(a => a.email === account.email)) {
           return false; // Email already exists
@@ -176,49 +176,48 @@ export const useStore = create<AppState>()(
             barbershops: [...state.barbershops, newBarbershop]
           }));
           
-          // Sync to backend API with proper error handling
-          fetch('/api/barbershops', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              name: newBarbershop.name,
-              slug: newBarbershop.slug,
-              ownerId: newBarbershop.ownerId,
-              phone: newBarbershop.phone,
-              address: newBarbershop.address,
-              description: newBarbershop.description,
-            })
-          })
-          .then(async res => {
+          // CRITICAL: Sync to backend API and AWAIT completion
+          try {
+            const res = await fetch('/api/barbershops', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                name: newBarbershop.name,
+                slug: newBarbershop.slug,
+                ownerId: newBarbershop.ownerId,
+                phone: newBarbershop.phone,
+                address: newBarbershop.address,
+                description: newBarbershop.description,
+              })
+            });
+            
             if (!res.ok) {
               console.error('❌ Failed to sync barbershop to backend:', res.status, res.statusText);
-              return;
+              barbershopId = newBarbershopId;
+            } else {
+              const data = await res.json();
+              const backendBarbershop = data.barbershop;
+              
+              // Update the store with the backend ID
+              set((state) => ({
+                barbershops: state.barbershops.map(s => 
+                  s.id === newBarbershopId ? { ...s, id: backendBarbershop.id } : s
+                ),
+                registeredAccounts: state.registeredAccounts.map(acc =>
+                  acc.barbershopId === newBarbershopId ? { ...acc, barbershopId: backendBarbershop.id } : acc
+                ),
+                currentUser: state.currentUser?.barbershopId === newBarbershopId 
+                  ? { ...state.currentUser, barbershopId: backendBarbershop.id }
+                  : state.currentUser
+              }));
+              
+              barbershopId = backendBarbershop.id;
+              console.log('✅ Barbershop synced to backend with ID:', backendBarbershop.id);
             }
-            const data = await res.json();
-            const backendBarbershop = data.barbershop;
-            
-            // CRITICAL: Update the store with the backend ID
-            set((state) => ({
-              barbershops: state.barbershops.map(s => 
-                s.id === newBarbershopId ? { ...s, id: backendBarbershop.id } : s
-              ),
-              registeredAccounts: state.registeredAccounts.map(acc =>
-                acc.barbershopId === newBarbershopId ? { ...acc, barbershopId: backendBarbershop.id } : acc
-              ),
-              // CRITICAL: Update currentUser if logged in with old ID
-              currentUser: state.currentUser?.barbershopId === newBarbershopId 
-                ? { ...state.currentUser, barbershopId: backendBarbershop.id }
-                : state.currentUser
-            }));
-            
-            // Update barbershopId to the backend ID for future operations
-            barbershopId = backendBarbershop.id;
-            console.log('✅ Barbershop synced to backend with ID:', backendBarbershop.id);
-          })
-          .catch(err => console.error('❌ Error syncing barbershop to backend:', err));
-          
-          // Keep the original ID temporarily until sync completes
-          barbershopId = newBarbershopId;
+          } catch (err) {
+            console.error('❌ Error syncing barbershop to backend:', err);
+            barbershopId = newBarbershopId;
+          }
         }
 
         const accountWithShop = { ...account, barbershopId };

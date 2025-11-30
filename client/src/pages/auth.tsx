@@ -87,7 +87,7 @@ export default function AuthPage() {
     setLocation("/barbearia/royal-cuts/agendar");
   };
 
-  const handleBarberSignup = (e: React.FormEvent) => {
+  const handleBarberSignup = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!signupName || !signupEmail || !signupPassword || !signupShopName) {
       toast({
@@ -98,7 +98,7 @@ export default function AuthPage() {
       return;
     }
 
-    const success = registerAccount({
+    const success = await registerAccount({
       email: signupEmail,
       password: signupPassword,
       name: signupName,
