@@ -16,9 +16,10 @@ import { pt } from "date-fns/locale";
 export default function BookingPage() {
   const [, params] = useRoute("/barbearia/:slug/agendar");
   const [, setLocation] = useLocation();
-  const { barbershops, services, addAppointment, currentUser } = useStore();
+  const { barbershops, addAppointment, currentUser } = useStore();
   const { toast } = useToast();
   const [apiShop, setApiShop] = useState<any>(null);
+  const [shopServices, setShopServices] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   const shopSlug = params?.slug;
@@ -33,23 +34,35 @@ export default function BookingPage() {
     const localShop = barbershops.find(s => s.slug === shopSlug);
     if (localShop) {
       setApiShop(localShop);
-      setLoading(false);
-      return;
     }
 
-    // Then try API
-    fetch(`/api/barbershops/${shopSlug}`)
-      .then(r => r.json())
-      .then(data => {
-        if (data.barbershop) {
-          setApiShop(data.barbershop);
+    // Load services by slug
+    const loadServices = async () => {
+      try {
+        const res = await fetch(`/barbershop/${shopSlug}/services`);
+        if (res.ok) {
+          const data = await res.json();
+          setShopServices(Array.isArray(data) ? data : []);
+        } else {
+          // Try API for barbershop if not found by services
+          const shopRes = await fetch(`/api/barbershops/${shopSlug}`);
+          if (shopRes.ok) {
+            const shopData = await shopRes.json();
+            if (shopData.barbershop) {
+              setApiShop(shopData.barbershop);
+            }
+          }
+          setShopServices([]);
         }
+      } catch (err) {
+        console.error("Error loading services:", err);
+        setShopServices([]);
+      } finally {
         setLoading(false);
-      })
-      .catch(err => {
-        console.error("Error loading barbershop:", err);
-        setLoading(false);
-      });
+      }
+    };
+
+    loadServices();
   }, [shopSlug, barbershops]);
 
   const shop = barbershops.find(s => s.slug === shopSlug) || apiShop;
@@ -74,8 +87,6 @@ export default function BookingPage() {
       </ClientLayout>
     );
   }
-  
-  const shopServices = services.filter(s => s.barbershopId === shop.id && s.active);
 
   // Steps: 0 = Service, 1 = Date/Time, 2 = Confirm
   const [step, setStep] = useState(0);

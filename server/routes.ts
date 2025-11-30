@@ -193,7 +193,27 @@ export async function registerRoutes(
     }
   });
 
-  // GET /api/services/:barbershopId - Get services for barbershop
+  // GET /barbershop/:slug/services - Get services by barbershop slug
+  app.get("/barbershop/:slug/services", (req, res) => {
+    try {
+      const { slug } = req.params;
+      
+      const shop = barbershopsStore.find(s => s.slug === slug);
+      if (!shop) {
+        console.error(`❌ Barbearia com slug ${slug} não encontrada`);
+        return res.status(404).json({ error: "Barbearia não encontrada" });
+      }
+      
+      const services = servicesStore.filter(s => s.barbershopId === shop.id && s.active);
+      console.log(`📋 Fetching ${services.length} services for barbershop ${shop.name} (${slug})`);
+      res.json(services);
+    } catch (err) {
+      console.error("Error fetching services:", err);
+      res.status(500).json({ error: "Erro ao carregar serviços" });
+    }
+  });
+
+  // GET /api/services/:barbershopId - Get services for barbershop (legacy)
   app.get("/api/services/:barbershopId", (req, res) => {
     try {
       const { barbershopId } = req.params;
