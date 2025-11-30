@@ -189,15 +189,31 @@ export const useStore = create<AppState>()(
               description: newBarbershop.description,
             })
           })
-          .then(res => {
+          .then(async res => {
             if (!res.ok) {
               console.error('❌ Failed to sync barbershop to backend:', res.status, res.statusText);
               return;
             }
-            console.log('✅ Barbershop synced to backend:', newBarbershop.slug);
+            const data = await res.json();
+            const backendBarbershop = data.barbershop;
+            
+            // CRITICAL: Update the store with the backend ID
+            set((state) => ({
+              barbershops: state.barbershops.map(s => 
+                s.id === newBarbershopId ? { ...s, id: backendBarbershop.id } : s
+              ),
+              registeredAccounts: state.registeredAccounts.map(acc =>
+                acc.barbershopId === newBarbershopId ? { ...acc, barbershopId: backendBarbershop.id } : acc
+              )
+            }));
+            
+            // Update barbershopId to the backend ID for future operations
+            barbershopId = backendBarbershop.id;
+            console.log('✅ Barbershop synced to backend with ID:', backendBarbershop.id);
           })
           .catch(err => console.error('❌ Error syncing barbershop to backend:', err));
           
+          // Keep the original ID temporarily until sync completes
           barbershopId = newBarbershopId;
         }
 
