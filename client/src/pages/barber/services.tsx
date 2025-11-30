@@ -23,8 +23,17 @@ export default function BarberServices() {
   const { services, addService, toggleService, deleteService } = useStore();
   const { toast } = useToast();
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [isEditOpen, setIsEditOpen] = useState(false);
+  const [editingServiceId, setEditingServiceId] = useState<string | null>(null);
 
   const [newService, setNewService] = useState({
+    name: '',
+    description: '',
+    price: '',
+    durationMinutes: '',
+  });
+
+  const [editService, setEditService] = useState({
     name: '',
     description: '',
     price: '',
@@ -59,6 +68,44 @@ export default function BarberServices() {
         variant: "destructive",
       });
     }
+  };
+
+  const handleEditClick = (service: any) => {
+    setEditingServiceId(service.id);
+    setEditService({
+      name: service.name,
+      description: service.description,
+      price: service.price.toString(),
+      durationMinutes: service.durationMinutes.toString(),
+    });
+    setIsEditOpen(true);
+  };
+
+  const handleEditSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editService.name || !editService.price || !editingServiceId) return;
+
+    const serviceToUpdate = services.find(s => s.id === editingServiceId);
+    if (!serviceToUpdate) return;
+
+    // Update service by deleting and re-adding with new data
+    deleteService(editingServiceId);
+    addService({
+      id: editingServiceId,
+      name: editService.name,
+      description: editService.description,
+      price: parseFloat(editService.price),
+      durationMinutes: parseInt(editService.durationMinutes) || 30,
+      active: serviceToUpdate.active,
+    });
+
+    setIsEditOpen(false);
+    setEditingServiceId(null);
+    setEditService({ name: '', description: '', price: '', durationMinutes: '' });
+    toast({
+      title: "Serviço atualizado",
+      description: "As alterações foram salvas com sucesso.",
+    });
   };
 
   return (
@@ -134,6 +181,66 @@ export default function BarberServices() {
           </Dialog>
         </div>
 
+        {/* Edit Service Dialog */}
+        <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
+          <DialogContent className="bg-card border-white/10 text-white sm:max-w-[425px]">
+            <DialogHeader>
+              <DialogTitle>Editar Serviço</DialogTitle>
+              <DialogDescription>
+                Atualize as informações do serviço.
+              </DialogDescription>
+            </DialogHeader>
+            <form onSubmit={handleEditSubmit}>
+              <div className="grid gap-4 py-4">
+                <div className="grid gap-2">
+                  <Label htmlFor="edit-name">Nome do Serviço</Label>
+                  <Input
+                    id="edit-name"
+                    value={editService.name}
+                    onChange={(e) => setEditService({...editService, name: e.target.value})}
+                    className="bg-white/5 border-white/10"
+                    required
+                  />
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="edit-price">Preço (R$)</Label>
+                  <Input
+                    id="edit-price"
+                    type="number"
+                    value={editService.price}
+                    onChange={(e) => setEditService({...editService, price: e.target.value})}
+                    className="bg-white/5 border-white/10"
+                    required
+                  />
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="edit-duration">Duração (minutos)</Label>
+                  <Input
+                    id="edit-duration"
+                    type="number"
+                    value={editService.durationMinutes}
+                    onChange={(e) => setEditService({...editService, durationMinutes: e.target.value})}
+                    className="bg-white/5 border-white/10"
+                    placeholder="30"
+                  />
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="edit-description">Descrição</Label>
+                  <Textarea
+                    id="edit-description"
+                    value={editService.description}
+                    onChange={(e) => setEditService({...editService, description: e.target.value})}
+                    className="bg-white/5 border-white/10"
+                  />
+                </div>
+              </div>
+              <DialogFooter>
+                <Button type="submit" className="bg-primary text-primary-foreground">Salvar Alterações</Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
+
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {services.map((service) => (
             <Card key={service.id} className={`border-white/5 transition-all ${service.active ? 'bg-card/50' : 'bg-card/20 opacity-70'}`}>
@@ -153,7 +260,13 @@ export default function BarberServices() {
                 <p className="text-sm text-muted-foreground min-h-[40px]">{service.description}</p>
                 
                 <div className="mt-4 flex justify-end gap-2">
-                  <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-white">
+                  <Button 
+                    variant="ghost" 
+                    size="icon" 
+                    className="h-8 w-8 text-muted-foreground hover:text-white"
+                    onClick={() => handleEditClick(service)}
+                    data-testid={`button-edit-service-${service.id}`}
+                  >
                     <Pencil className="h-4 w-4" />
                   </Button>
                   <Button 
@@ -161,6 +274,7 @@ export default function BarberServices() {
                     size="icon" 
                     className="h-8 w-8 text-muted-foreground hover:text-destructive"
                     onClick={() => handleDelete(service.id)}
+                    data-testid={`button-delete-service-${service.id}`}
                   >
                     <Trash2 className="h-4 w-4" />
                   </Button>
