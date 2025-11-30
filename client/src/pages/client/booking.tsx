@@ -405,8 +405,14 @@ export default function BookingPage() {
               <div className="flex justify-end">
                 <Button 
                   onClick={handleContinueToTime}
-                  disabled={selectedServices.length === 0}
-                  className="bg-primary text-primary-foreground"
+                  disabled={selectedServices.length === 0 || shopServices.length === 0}
+                  className={cn(
+                    "text-primary-foreground transition-all",
+                    selectedServices.length === 0 || shopServices.length === 0
+                      ? "bg-gray-600 cursor-not-allowed opacity-50 hover:bg-gray-600"
+                      : "bg-primary hover:bg-primary/90"
+                  )}
+                  data-testid="button-continue-services"
                 >
                   Continuar
                 </Button>
