@@ -240,16 +240,22 @@ export const useStore = create<AppState>()(
       },
 
       toggleService: (id) => {
+        const { currentUser } = get();
+        if (!currentUser?.barbershopId) return;
+        
         set((state) => ({
           services: state.services.map((s) =>
-            s.id === id ? { ...s, active: !s.active } : s
+            s.id === id && s.barbershopId === currentUser.barbershopId ? { ...s, active: !s.active } : s
           ),
         }));
       },
 
       deleteService: (id) => {
+        const { currentUser } = get();
+        if (!currentUser?.barbershopId) return;
+        
         set((state) => ({
-          services: state.services.filter((s) => s.id !== id),
+          services: state.services.filter((s) => s.id !== id || s.barbershopId !== currentUser.barbershopId),
         }));
       },
 
@@ -271,12 +277,15 @@ export const useStore = create<AppState>()(
 
       updateAppointmentStatus: async (id, status) => {
         try {
+          const { currentUser } = get();
+          if (!currentUser?.barbershopId) throw new Error("No barbershopId");
+          
           console.log(`🔄 Atualizando agendamento ${id} para ${status}`);
           // Update on backend API
           const response = await fetch(`/api/appointments/${id}`, {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ status }),
+            body: JSON.stringify({ status, barbershopId: currentUser.barbershopId }),
           });
 
           console.log(`📡 Resposta do servidor: ${response.status}`);

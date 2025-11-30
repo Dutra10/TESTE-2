@@ -62,11 +62,17 @@ export async function registerRoutes(
   app.post("/api/appointments", (req, res) => {
     try {
       const appointment = req.body;
+      
+      // Validate barbershopId exists
+      if (!appointment.barbershopId) {
+        return res.status(400).json({ error: "barbershopId required" });
+      }
+      
       appointment.id = appointment.id || `app-${++appointmentIdCounter}`;
       appointment.status = appointment.status || "pending";
       
       appointmentsStore.push(appointment);
-      console.log("📝 New appointment created:", appointment.id);
+      console.log("📝 New appointment created:", appointment.id, "for barbershop:", appointment.barbershopId);
       
       res.json({ success: true, appointment });
     } catch (err) {
@@ -94,16 +100,16 @@ export async function registerRoutes(
   app.put("/api/appointments/:id", (req, res) => {
     try {
       const { id } = req.params;
-      const { status } = req.body;
+      const { status, barbershopId } = req.body;
       
-      console.log(`🔍 Procurando agendamento com ID: ${id}`);
-      console.log(`📋 Total de agendamentos no store: ${appointmentsStore.length}`);
-      console.log(`📋 IDs disponíveis: ${appointmentsStore.map(a => a.id).join(', ')}`);
+      if (!barbershopId) {
+        return res.status(400).json({ error: "barbershopId required" });
+      }
       
-      const appointment = appointmentsStore.find(a => a.id === id);
+      const appointment = appointmentsStore.find(a => a.id === id && a.barbershopId === barbershopId);
       if (!appointment) {
-        console.error(`❌ Agendamento ${id} NÃO ENCONTRADO`);
-        return res.status(404).json({ error: "Appointment not found" });
+        console.error(`❌ Agendamento ${id} NÃO ENCONTRADO ou não pertence a barbershop ${barbershopId}`);
+        return res.status(404).json({ error: "Appointment not found or unauthorized" });
       }
       
       appointment.status = status;
