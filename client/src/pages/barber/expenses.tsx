@@ -22,15 +22,8 @@ import {
   DialogTitle, 
   DialogTrigger 
 } from "@/components/ui/dialog";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import { DayPicker } from "react-day-picker";
-import "react-day-picker/dist/style.css";
-import { Plus, Trash2, Calendar } from "lucide-react";
-import { format, parseISO } from "date-fns";
+import { Plus, Trash2, Calendar, ChevronLeft, ChevronRight } from "lucide-react";
+import { format, parseISO, getDaysInMonth, startOfMonth, addMonths, subMonths } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { useToast } from "@/hooks/use-toast";
 
@@ -38,6 +31,8 @@ export default function BarberExpenses() {
   const { expenses, addExpense, deleteExpense, currentUser, syncExpensesFromAPI } = useStore();
   const { toast } = useToast();
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [isCalendarOpen, setIsCalendarOpen] = useState(false);
+  const [calendarMonth, setCalendarMonth] = useState(new Date());
   
   const today = format(new Date(), 'yyyy-MM-dd');
   const [filterStart, setFilterStart] = useState(today);
@@ -49,6 +44,19 @@ export default function BarberExpenses() {
     category: '',
     date: new Date().toISOString().split('T')[0],
   });
+
+  // Calendário simples
+  const generateCalendarDays = (date: Date) => {
+    const year = date.getFullYear();
+    const month = date.getMonth();
+    const daysInMonth = getDaysInMonth(date);
+    const firstDay = new Date(year, month, 1).getDay();
+    
+    const days = [];
+    for (let i = 0; i < firstDay; i++) days.push(null);
+    for (let i = 1; i <= daysInMonth; i++) days.push(i);
+    return days;
+  };
 
   // Quando o dialog abre, atualizar a data para hoje
   useEffect(() => {
@@ -181,8 +189,8 @@ export default function BarberExpenses() {
                   </div>
                   <div className="grid gap-2">
                     <Label>Data</Label>
-                    <Popover>
-                      <PopoverTrigger asChild>
+                    <Dialog open={isCalendarOpen} onOpenChange={setIsCalendarOpen}>
+                      <DialogTrigger asChild>
                         <Button
                           variant="outline"
                           className="w-full justify-start text-left font-normal bg-white/5 border-white/10 hover:bg-white/10"
@@ -191,23 +199,71 @@ export default function BarberExpenses() {
                           <Calendar className="mr-2 h-4 w-4" />
                           {newExpense.date ? format(new Date(newExpense.date + 'T00:00:00'), 'dd/MM/yyyy') : 'Selecionar data'}
                         </Button>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0 bg-card border-white/10" align="start">
-                        <DayPicker
-                          mode="single"
-                          selected={new Date(newExpense.date + 'T00:00:00')}
-                          onSelect={(date) => {
-                            if (date) {
-                              const dateStr = format(date, 'yyyy-MM-dd');
-                              setNewExpense({...newExpense, date: dateStr});
-                            }
-                          }}
-                          locale={ptBR}
-                          disabled={(date) => date > new Date()}
-                          className="text-white [&_.rdp-cell_button.rdp-day_selected]:bg-red-600 [&_.rdp-head_cell]:text-white/70"
-                        />
-                      </PopoverContent>
-                    </Popover>
+                      </DialogTrigger>
+                      <DialogContent className="bg-card border-white/10 text-white max-w-xs">
+                        <DialogHeader>
+                          <DialogTitle>Selecionar Data</DialogTitle>
+                        </DialogHeader>
+                        <div className="space-y-4">
+                          <div className="flex items-center justify-between">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setCalendarMonth(subMonths(calendarMonth, 1))}
+                            >
+                              <ChevronLeft className="h-4 w-4" />
+                            </Button>
+                            <h3 className="font-semibold">
+                              {format(calendarMonth, 'MMMM yyyy', { locale: ptBR })}
+                            </h3>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setCalendarMonth(addMonths(calendarMonth, 1))}
+                            >
+                              <ChevronRight className="h-4 w-4" />
+                            </Button>
+                          </div>
+                          
+                          <div className="grid grid-cols-7 gap-2 text-center">
+                            {['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sab'].map(day => (
+                              <div key={day} className="text-xs font-medium text-white/50 p-1">
+                                {day}
+                              </div>
+                            ))}
+                            
+                            {generateCalendarDays(calendarMonth).map((day, idx) => {
+                              if (day === null) {
+                                return <div key={`empty-${idx}`} />;
+                              }
+                              const dateStr = format(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), day), 'yyyy-MM-dd');
+                              const isSelected = dateStr === newExpense.date;
+                              const isPastDate = new Date(dateStr) > new Date();
+                              
+                              return (
+                                <button
+                                  key={day}
+                                  onClick={() => {
+                                    setNewExpense({...newExpense, date: dateStr});
+                                    setIsCalendarOpen(false);
+                                  }}
+                                  disabled={isPastDate}
+                                  className={`p-1 rounded text-sm font-medium transition-colors ${
+                                    isSelected
+                                      ? 'bg-red-600 text-white'
+                                      : isPastDate
+                                      ? 'text-white/30 cursor-not-allowed'
+                                      : 'hover:bg-white/10 text-white'
+                                  }`}
+                                >
+                                  {day}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      </DialogContent>
+                    </Dialog>
                   </div>
                 </div>
                 <DialogFooter>
