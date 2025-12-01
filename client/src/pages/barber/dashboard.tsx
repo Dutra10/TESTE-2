@@ -16,15 +16,31 @@ import {
   LineChart,
   Line
 } from 'recharts';
-import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, parseISO, getMonth } from "date-fns";
+import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, parseISO, getMonth, getDaysInMonth, addMonths, subMonths } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { DollarSign, Users, CalendarCheck, TrendingUp, Wallet } from "lucide-react";
+import { DollarSign, Users, CalendarCheck, TrendingUp, Wallet, Calendar, ChevronLeft, ChevronRight } from "lucide-react";
 
 export default function BarberDashboard() {
   const { appointments, expenses, services, getClientNameById, currentUser, syncExpensesFromAPI } = useStore();
   const [dateStart, setDateStart] = useState(format(startOfMonth(new Date()), 'yyyy-MM-dd'));
   const [dateEnd, setDateEnd] = useState(format(endOfMonth(new Date()), 'yyyy-MM-dd'));
   const [isFiltered, setIsFiltered] = useState(false);
+  const [showStartCalendar, setShowStartCalendar] = useState(false);
+  const [showEndCalendar, setShowEndCalendar] = useState(false);
+  const [calendarMonth, setCalendarMonth] = useState(new Date());
+
+  // Calendário simples
+  const generateCalendarDays = (date: Date) => {
+    const year = date.getFullYear();
+    const month = date.getMonth();
+    const daysInMonth_ = getDaysInMonth(date);
+    const firstDay = new Date(year, month, 1).getDay();
+    
+    const days = [];
+    for (let i = 0; i < firstDay; i++) days.push(null);
+    for (let i = 1; i <= daysInMonth_; i++) days.push(i);
+    return days;
+  };
 
   // Sync expenses from API on mount and auto-refresh every 3 seconds
   useEffect(() => {
@@ -110,25 +126,133 @@ export default function BarberDashboard() {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid gap-4 md:grid-cols-2">
-              <div className="grid gap-2">
+              <div className="grid gap-2 relative">
                 <Label htmlFor="date-start">Data Início</Label>
-                <Input
-                  id="date-start"
-                  type="date"
-                  value={dateStart}
-                  onChange={(e) => setDateStart(e.target.value)}
-                  className="bg-white/5 border-white/10"
-                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="justify-start text-left font-normal bg-white/5 border-white/10 hover:bg-white/10"
+                  onClick={() => setShowStartCalendar(!showStartCalendar)}
+                >
+                  <Calendar className="mr-2 h-4 w-4" />
+                  {format(new Date(dateStart + 'T00:00:00'), 'dd/MM/yyyy')}
+                </Button>
+                {showStartCalendar && (
+                  <div className="absolute top-full left-0 mt-2 p-3 bg-card border border-white/10 rounded-lg z-50 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setCalendarMonth(subMonths(calendarMonth, 1))}
+                      >
+                        <ChevronLeft className="h-4 w-4" />
+                      </Button>
+                      <h3 className="font-semibold text-sm">
+                        {format(calendarMonth, 'MMMM yyyy', { locale: ptBR })}
+                      </h3>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setCalendarMonth(addMonths(calendarMonth, 1))}
+                      >
+                        <ChevronRight className="h-4 w-4" />
+                      </Button>
+                    </div>
+                    <div className="grid grid-cols-7 gap-1 text-center">
+                      {['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sab'].map(day => (
+                        <div key={day} className="text-xs font-medium text-white/50 p-1">
+                          {day}
+                        </div>
+                      ))}
+                      {generateCalendarDays(calendarMonth).map((day, idx) => {
+                        if (day === null) return <div key={`empty-${idx}`} />;
+                        const dateStr = format(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), day), 'yyyy-MM-dd');
+                        const isSelected = dateStr === dateStart;
+                        return (
+                          <button
+                            type="button"
+                            key={day}
+                            onClick={() => {
+                              setDateStart(dateStr);
+                              setShowStartCalendar(false);
+                            }}
+                            className={`p-1 rounded text-xs font-medium transition-colors ${
+                              isSelected ? 'bg-primary text-white' : 'hover:bg-white/10 text-white'
+                            }`}
+                          >
+                            {day}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
-              <div className="grid gap-2">
+              <div className="grid gap-2 relative">
                 <Label htmlFor="date-end">Data Fim</Label>
-                <Input
-                  id="date-end"
-                  type="date"
-                  value={dateEnd}
-                  onChange={(e) => setDateEnd(e.target.value)}
-                  className="bg-white/5 border-white/10"
-                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="justify-start text-left font-normal bg-white/5 border-white/10 hover:bg-white/10"
+                  onClick={() => setShowEndCalendar(!showEndCalendar)}
+                >
+                  <Calendar className="mr-2 h-4 w-4" />
+                  {format(new Date(dateEnd + 'T00:00:00'), 'dd/MM/yyyy')}
+                </Button>
+                {showEndCalendar && (
+                  <div className="absolute top-full left-0 mt-2 p-3 bg-card border border-white/10 rounded-lg z-50 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setCalendarMonth(subMonths(calendarMonth, 1))}
+                      >
+                        <ChevronLeft className="h-4 w-4" />
+                      </Button>
+                      <h3 className="font-semibold text-sm">
+                        {format(calendarMonth, 'MMMM yyyy', { locale: ptBR })}
+                      </h3>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setCalendarMonth(addMonths(calendarMonth, 1))}
+                      >
+                        <ChevronRight className="h-4 w-4" />
+                      </Button>
+                    </div>
+                    <div className="grid grid-cols-7 gap-1 text-center">
+                      {['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sab'].map(day => (
+                        <div key={day} className="text-xs font-medium text-white/50 p-1">
+                          {day}
+                        </div>
+                      ))}
+                      {generateCalendarDays(calendarMonth).map((day, idx) => {
+                        if (day === null) return <div key={`empty-${idx}`} />;
+                        const dateStr = format(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), day), 'yyyy-MM-dd');
+                        const isSelected = dateStr === dateEnd;
+                        return (
+                          <button
+                            type="button"
+                            key={day}
+                            onClick={() => {
+                              setDateEnd(dateStr);
+                              setShowEndCalendar(false);
+                            }}
+                            className={`p-1 rounded text-xs font-medium transition-colors ${
+                              isSelected ? 'bg-primary text-white' : 'hover:bg-white/10 text-white'
+                            }`}
+                          >
+                            {day}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
             <div className="flex gap-2">
