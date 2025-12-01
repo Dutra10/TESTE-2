@@ -189,7 +189,9 @@ export default function BarberDashboard() {
                             app.status === 'completed' ? 'bg-blue-500/20 text-blue-500' :
                             'bg-yellow-500/20 text-yellow-500'
                           }`}>
-                            {app.status}
+                            {app.status === 'pending' ? 'Pendente' : 
+                             app.status === 'confirmed' ? 'Confirmado' : 
+                             app.status === 'completed' ? 'Concluído' : 'Cancelado'}
                           </span>
                         </div>
                       </div>
