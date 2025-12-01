@@ -142,20 +142,21 @@ export async function registerRoutes(
   });
 
   // GET /api/barbershops - List all barbershops
-  app.get("/api/barbershops", (req, res) => {
+  app.get("/api/barbershops", async (req, res) => {
     try {
-      console.log(`📍 Listing ${barbershopsStore.length} barbershops`);
-      res.json({ barbershops: barbershopsStore });
+      const barbershops = await storage.getAllBarbershops();
+      console.log(`📍 Listing ${barbershops.length} barbershops`);
+      res.json({ barbershops });
     } catch (err) {
       res.status(500).json({ error: "Failed to fetch barbershops" });
     }
   });
 
   // GET /api/barbershops/:slug - Get barbershop by slug
-  app.get("/api/barbershops/:slug", (req, res) => {
+  app.get("/api/barbershops/:slug", async (req, res) => {
     try {
       const { slug } = req.params;
-      const shop = barbershopsStore.find(s => s.slug === slug);
+      const shop = await storage.getBarbershopBySlug(slug);
       
       if (!shop) {
         console.error(`❌ Barbershop with slug ${slug} not found`);
@@ -169,26 +170,24 @@ export async function registerRoutes(
   });
 
   // POST /api/barbershops - Create new barbershop
-  app.post("/api/barbershops", (req, res) => {
+  app.post("/api/barbershops", async (req, res) => {
     try {
-      const { name, slug, phone, address, description, workingHours } = req.body;
+      const { name, slug, phone, address, description, workingHours, ownerId } = req.body;
       
       if (!name || !slug) {
         return res.status(400).json({ error: "name and slug required" });
       }
       
-      const newShop = {
-        id: `shop-${++barbershopIdCounter}`,
+      const newShop = await storage.createBarbershop({
         name,
         slug,
-        ownerId: req.body.ownerId || `owner-${Math.random().toString(36).substr(2, 9)}`,
+        ownerId: ownerId || `owner-${Math.random().toString(36).substr(2, 9)}`,
         phone: phone || "",
         address: address || "",
         description: description || "",
         workingHours: workingHours || {}
-      };
+      });
       
-      barbershopsStore.push(newShop);
       console.log(`✅ Barbershop created: ${newShop.id}`);
       res.json({ success: true, barbershop: newShop });
     } catch (err) {
@@ -197,22 +196,23 @@ export async function registerRoutes(
   });
 
   // PUT /api/barbershops/:id - Update barbershop
-  app.put("/api/barbershops/:id", (req, res) => {
+  app.put("/api/barbershops/:id", async (req, res) => {
     try {
       const { id } = req.params;
       const { name, phone, address, description, slug, workingHours } = req.body;
       
-      const shop = barbershopsStore.find(s => s.id === id);
+      const shop = await storage.updateBarbershop(id, {
+        name,
+        phone,
+        address,
+        description,
+        slug,
+        workingHours
+      });
+      
       if (!shop) {
         return res.status(404).json({ error: "Barbershop not found" });
       }
-      
-      if (name) shop.name = name;
-      if (phone !== undefined) shop.phone = phone;
-      if (address !== undefined) shop.address = address;
-      if (description !== undefined) shop.description = description;
-      if (slug) shop.slug = slug;
-      if (workingHours) shop.workingHours = workingHours;
       
       console.log(`✅ Barbershop ${id} updated with workingHours:`, workingHours?.slotDuration);
       res.json({ success: true, barbershop: shop });

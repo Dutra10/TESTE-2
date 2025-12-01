@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, json } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -9,10 +9,33 @@ export const users = pgTable("users", {
   password: text("password").notNull(),
 });
 
+export const barbershops = pgTable("barbershops", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  slug: text("slug").notNull().unique(),
+  ownerId: varchar("owner_id").notNull(),
+  phone: text("phone").default(""),
+  address: text("address").default(""),
+  description: text("description").default(""),
+  workingHours: json("working_hours").default({}),
+});
+
 export const insertUserSchema = createInsertSchema(users).pick({
   username: true,
   password: true,
 });
 
+export const insertBarbershopSchema = createInsertSchema(barbershops).pick({
+  name: true,
+  slug: true,
+  ownerId: true,
+  phone: true,
+  address: true,
+  description: true,
+  workingHours: true,
+});
+
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
+export type InsertBarbershop = z.infer<typeof insertBarbershopSchema>;
+export type Barbershop = typeof barbershops.$inferSelect;
