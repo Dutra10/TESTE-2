@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useStore } from "@/lib/store";
 import BarberLayout from "@/components/layout/BarberLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,7 +18,22 @@ import { ptBR } from "date-fns/locale";
 import { DollarSign, Users, CalendarCheck, TrendingUp, Wallet } from "lucide-react";
 
 export default function BarberDashboard() {
-  const { appointments, expenses, services, getClientNameById } = useStore();
+  const { appointments, expenses, services, getClientNameById, currentUser, syncExpensesFromAPI } = useStore();
+
+  // Sync expenses from API on mount and auto-refresh every 5 seconds
+  useEffect(() => {
+    if (currentUser?.barbershopId) {
+      syncExpensesFromAPI(currentUser.barbershopId);
+    }
+    
+    const interval = setInterval(() => {
+      if (currentUser?.barbershopId) {
+        syncExpensesFromAPI(currentUser.barbershopId);
+      }
+    }, 5000);
+    
+    return () => clearInterval(interval);
+  }, [currentUser?.barbershopId, syncExpensesFromAPI]);
 
   // --- Stats Calculation ---
   const today = new Date();
