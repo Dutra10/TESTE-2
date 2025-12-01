@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type Barbershop, type InsertBarbershop, type Service, type InsertService } from "@shared/schema";
+import { type User, type InsertUser, type Barbershop, type InsertBarbershop, type Service, type InsertService, type Appointment, type InsertAppointment } from "@shared/schema";
 import { randomUUID } from "crypto";
 
 // modify the interface with any CRUD methods
@@ -17,17 +17,23 @@ export interface IStorage {
   createService(service: InsertService): Promise<Service>;
   updateService(id: string, service: Partial<InsertService>): Promise<Service | undefined>;
   deleteService(id: string): Promise<boolean>;
+  getAllAppointments(): Promise<Appointment[]>;
+  getAppointmentsByBarbershop(barbershopId: string): Promise<Appointment[]>;
+  createAppointment(appointment: InsertAppointment): Promise<Appointment>;
+  updateAppointment(id: string, appointment: Partial<InsertAppointment>): Promise<Appointment | undefined>;
 }
 
 export class MemStorage implements IStorage {
   private users: Map<string, User>;
   private barbershops: Map<string, Barbershop>;
   private services: Map<string, Service>;
+  private appointments: Map<string, Appointment>;
 
   constructor() {
     this.users = new Map();
     this.barbershops = new Map();
     this.services = new Map();
+    this.appointments = new Map();
   }
 
   async getUser(id: string): Promise<User | undefined> {
@@ -132,6 +138,46 @@ export class MemStorage implements IStorage {
 
   async deleteService(id: string): Promise<boolean> {
     return this.services.delete(id);
+  }
+
+  async getAllAppointments(): Promise<Appointment[]> {
+    return Array.from(this.appointments.values());
+  }
+
+  async getAppointmentsByBarbershop(barbershopId: string): Promise<Appointment[]> {
+    return Array.from(this.appointments.values()).filter(a => a.barbershopId === barbershopId && a.status !== 'cancelled');
+  }
+
+  async createAppointment(appointment: InsertAppointment): Promise<Appointment> {
+    const id = randomUUID();
+    const newAppointment: Appointment = {
+      id,
+      barbershopId: appointment.barbershopId,
+      clientId: appointment.clientId,
+      clientName: appointment.clientName ?? "",
+      serviceIds: appointment.serviceIds ?? [],
+      date: appointment.date,
+      status: appointment.status ?? "pending",
+      price: appointment.price ?? 0,
+      notes: appointment.notes ?? "",
+    };
+    this.appointments.set(id, newAppointment);
+    return newAppointment;
+  }
+
+  async updateAppointment(id: string, appointment: Partial<InsertAppointment>): Promise<Appointment | undefined> {
+    const existing = this.appointments.get(id);
+    if (!existing) return undefined;
+    
+    const updated: Appointment = {
+      ...existing,
+      status: appointment.status ?? existing.status,
+      clientName: appointment.clientName ?? existing.clientName,
+      notes: appointment.notes ?? existing.notes,
+    };
+    
+    this.appointments.set(id, updated);
+    return updated;
   }
 }
 

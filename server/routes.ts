@@ -74,19 +74,26 @@ export async function registerRoutes(
   };
 
   // POST /api/appointments - Create new appointment
-  app.post("/api/appointments", (req, res) => {
+  app.post("/api/appointments", async (req, res) => {
     try {
-      const appointment = req.body;
+      const { barbershopId, clientId, clientName, serviceIds, date, price, notes } = req.body;
       
       // Validate barbershopId exists
-      if (!appointment.barbershopId) {
-        return res.status(400).json({ error: "barbershopId required" });
+      if (!barbershopId || !clientId || !date) {
+        return res.status(400).json({ error: "barbershopId, clientId and date required" });
       }
       
-      appointment.id = appointment.id || `app-${++appointmentIdCounter}`;
-      appointment.status = appointment.status || "pending";
+      const appointment = await storage.createAppointment({
+        barbershopId,
+        clientId,
+        clientName: clientName || "",
+        serviceIds: serviceIds || [],
+        date,
+        status: "pending",
+        price: price || 0,
+        notes: notes || ""
+      });
       
-      appointmentsStore.push(appointment);
       console.log("📝 New appointment created:", appointment.id, "for barbershop:", appointment.barbershopId);
       
       res.json({ success: true, appointment });
@@ -96,7 +103,7 @@ export async function registerRoutes(
   });
 
   // GET /api/appointments - Get all appointments for specific barbershop (all except cancelled)
-  app.get("/api/appointments", (req, res) => {
+  app.get("/api/appointments", async (req, res) => {
     try {
       const barbershopId = req.query.barbershopId as string;
       
@@ -104,10 +111,15 @@ export async function registerRoutes(
         return res.status(400).json({ error: "barbershopId required" });
       }
       
-      // CRITICAL: Only return appointments for THIS barbershop (all except cancelled)
-      const appointments = appointmentsStore.filter(
-        a => a.barbershopId === barbershopId && a.status !== "cancelled"
-      );
+      let appointments = [];
+      
+      // If barbershopId is "*", return ALL appointments (for clients viewing their history)
+      if (barbershopId === "*") {
+        appointments = await storage.getAllAppointments();
+      } else {
+        // CRITICAL: Only return appointments for THIS barbershop (all except cancelled)
+        appointments = await storage.getAppointmentsByBarbershop(barbershopId);
+      }
       
       console.log(`📋 Fetching appointments for ${barbershopId}: ${appointments.length} found`);
       res.json({ appointments });
@@ -117,7 +129,7 @@ export async function registerRoutes(
   });
 
   // PUT /api/appointments/:id - Update appointment status
-  app.put("/api/appointments/:id", (req, res) => {
+  app.put("/api/appointments/:id", async (req, res) => {
     try {
       const { id } = req.params;
       const { status, barbershopId } = req.body;
@@ -126,13 +138,12 @@ export async function registerRoutes(
         return res.status(400).json({ error: "barbershopId required" });
       }
       
-      const appointment = appointmentsStore.find(a => a.id === id && a.barbershopId === barbershopId);
+      const appointment = await storage.updateAppointment(id, { status });
       if (!appointment) {
-        console.error(`❌ Agendamento ${id} NÃO ENCONTRADO ou não pertence a barbershop ${barbershopId}`);
+        console.error(`❌ Agendamento ${id} NÃO ENCONTRADO`);
         return res.status(404).json({ error: "Appointment not found or unauthorized" });
       }
       
-      appointment.status = status;
       console.log(`✅ Appointment ${id} status updated to: ${status}`);
       res.json({ success: true, appointment });
     } catch (err) {
