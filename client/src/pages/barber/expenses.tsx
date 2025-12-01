@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useStore } from "@/lib/store";
 import BarberLayout from "@/components/layout/BarberLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -28,7 +28,7 @@ import { ptBR } from "date-fns/locale";
 import { useToast } from "@/hooks/use-toast";
 
 export default function BarberExpenses() {
-  const { expenses, addExpense, deleteExpense } = useStore();
+  const { expenses, addExpense, deleteExpense, currentUser, syncExpensesFromAPI } = useStore();
   const { toast } = useToast();
   const [isAddOpen, setIsAddOpen] = useState(false);
 
@@ -38,6 +38,21 @@ export default function BarberExpenses() {
     category: '',
     date: new Date().toISOString().split('T')[0],
   });
+
+  // Sync expenses from API on mount and auto-refresh every 5 seconds
+  useEffect(() => {
+    if (currentUser?.barbershopId) {
+      syncExpensesFromAPI(currentUser.barbershopId);
+    }
+    
+    const interval = setInterval(() => {
+      if (currentUser?.barbershopId) {
+        syncExpensesFromAPI(currentUser.barbershopId);
+      }
+    }, 5000);
+    
+    return () => clearInterval(interval);
+  }, [currentUser?.barbershopId, syncExpensesFromAPI]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();

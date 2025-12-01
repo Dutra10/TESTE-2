@@ -17,8 +17,10 @@ const barbershopsStore: any[] = [
   }
 ];
 const servicesStore: any[] = [];
+const expensesStore: any[] = [];
 let appointmentIdCounter = 0;
 let barbershopIdCounter = 1;
+let expenseIdCounter = 0;
 
 // Store connected clients per barbershop
 const barberConnections = new Map<string, Set<any>>();
@@ -320,6 +322,73 @@ export async function registerRoutes(
       res.json({ success: true });
     } catch (err) {
       res.status(500).json({ error: "Failed to delete service" });
+    }
+  });
+
+  // GET /api/expenses - Get all expenses for barbershop
+  app.get("/api/expenses", (req, res) => {
+    try {
+      const barbershopId = req.query.barbershopId as string;
+      
+      if (!barbershopId) {
+        return res.status(400).json({ error: "barbershopId required" });
+      }
+      
+      const expenses = expensesStore.filter(e => e.barbershopId === barbershopId);
+      console.log(`💰 Fetching ${expenses.length} expenses for barbershop ${barbershopId}`);
+      res.json({ expenses });
+    } catch (err) {
+      res.status(500).json({ error: "Failed to fetch expenses" });
+    }
+  });
+
+  // POST /api/expenses - Create new expense
+  app.post("/api/expenses", (req, res) => {
+    try {
+      const { barbershopId, name, amount, category, date, notes } = req.body;
+      
+      if (!barbershopId || !name || !amount) {
+        return res.status(400).json({ error: "barbershopId, name and amount required" });
+      }
+      
+      const newExpense = {
+        id: `exp-${++expenseIdCounter}`,
+        barbershopId,
+        name,
+        amount: parseFloat(amount),
+        category: category || "Geral",
+        date: date || new Date().toISOString(),
+        notes: notes || ""
+      };
+      
+      expensesStore.push(newExpense);
+      console.log(`💾 Expense created: ${newExpense.id} for barbershop ${barbershopId}`);
+      res.json({ success: true, expense: newExpense });
+    } catch (err) {
+      res.status(500).json({ error: "Failed to create expense" });
+    }
+  });
+
+  // DELETE /api/expenses/:id - Delete expense
+  app.delete("/api/expenses/:id", (req, res) => {
+    try {
+      const { id } = req.params;
+      const { barbershopId } = req.body;
+      
+      if (!barbershopId) {
+        return res.status(400).json({ error: "barbershopId required" });
+      }
+      
+      const expenseIndex = expensesStore.findIndex(e => e.id === id && e.barbershopId === barbershopId);
+      if (expenseIndex === -1) {
+        return res.status(404).json({ error: "Expense not found" });
+      }
+      
+      expensesStore.splice(expenseIndex, 1);
+      console.log(`🗑️ Expense ${id} deleted for barbershop ${barbershopId}`);
+      res.json({ success: true });
+    } catch (err) {
+      res.status(500).json({ error: "Failed to delete expense" });
     }
   });
 

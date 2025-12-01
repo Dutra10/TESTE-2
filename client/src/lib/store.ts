@@ -139,6 +139,7 @@ interface AppState {
   
   addExpense: (exp: Omit<Expense, 'id' | 'barbershopId'>) => void;
   deleteExpense: (id: string) => void;
+  syncExpensesFromAPI: (barbershopId: string) => Promise<void>;
 
   updateBarbershop: (shop: Partial<Barbershop>) => void;
   
@@ -279,7 +280,7 @@ export const useStore = create<AppState>()(
             .then(res => res.json())
             .then(data => {
               if (data.barbershops && Array.isArray(data.barbershops)) {
-                const backendBarbershop = data.barbershops.find(s => s.id === account.barbershopId);
+                const backendBarbershop = data.barbershops.find((s: any) => s.id === account.barbershopId);
                 if (backendBarbershop) {
                   set((state) => ({
                     barbershops: state.barbershops.map((s) =>
@@ -523,13 +524,66 @@ export const useStore = create<AppState>()(
           id: Math.random().toString(36).substr(2, 9),
           barbershopId: currentUser.barbershopId,
         };
+        
+        // Update local state first
         set((state) => ({ expenses: [...state.expenses, newExp] }));
+        
+        // Sync to backend
+        fetch('/api/expenses', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            barbershopId: currentUser.barbershopId,
+            name: exp.name,
+            amount: exp.amount,
+            category: exp.category,
+            date: exp.date,
+            notes: exp.notes,
+          })
+        })
+        .then(res => res.json())
+        .then(data => console.log('✅ Despesa salva no backend:', data.expense.id))
+        .catch(err => console.error('❌ Erro ao sincronizar despesa:', err));
       },
 
       deleteExpense: (id) => {
+        const { currentUser } = get();
+        if (!currentUser?.barbershopId) return;
+        
+        // Update local state first
         set((state) => ({
           expenses: state.expenses.filter((e) => e.id !== id),
         }));
+        
+        // Sync to backend
+        fetch(`/api/expenses/${id}`, {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ barbershopId: currentUser.barbershopId })
+        })
+        .then(res => res.json())
+        .then(data => console.log('✅ Despesa removida do backend'))
+        .catch(err => console.error('❌ Erro ao deletar despesa:', err));
+      },
+
+      syncExpensesFromAPI: async (barbershopId: string) => {
+        try {
+          if (!barbershopId) {
+            console.error("❌ syncExpensesFromAPI: barbershopId not provided");
+            return;
+          }
+          
+          const response = await fetch(`/api/expenses?barbershopId=${barbershopId}`);
+          const data = await response.json();
+          
+          console.log(`🔄 Sincronizando despesas para barbershop ${barbershopId}:`, data.expenses?.length || 0);
+          
+          if (data.expenses && Array.isArray(data.expenses)) {
+            set({ expenses: data.expenses });
+          }
+        } catch (err) {
+          console.error("❌ Erro ao sincronizar despesas:", err);
+        }
       },
 
       updateBarbershop: (shop) => {
