@@ -260,7 +260,7 @@ export const useStore = create<AppState>()(
             expenses: [],
             barbershops: state.barbershops, // Keep all barbershops, but will fetch this one's data
             currentUser: {
-              id: 'barber-' + Math.random().toString(36).substr(2, 9),
+              id: 'barber-' + email.replace(/[^a-z0-9]/gi, ''),
               name: account.name,
               email,
               role: 'barber',
@@ -339,7 +339,7 @@ export const useStore = create<AppState>()(
           appointments: [],
           expenses: [],
           currentUser: {
-            id: 'client-' + Math.random().toString(36).substr(2, 9),
+            id: 'client-' + email.replace(/[^a-z0-9]/gi, ''),
             name: account.name,
             email,
             role: 'client',
