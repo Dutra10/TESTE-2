@@ -249,6 +249,7 @@ export default function BookingPage() {
           clientId: currentUser.id,
           clientName: currentUser.name,
           serviceIds: selectedServices.map(s => s.id),
+          serviceNames: selectedServices.map(s => s.name),
           date: appointmentDate.toISOString(),
           notes: "Agendado via site",
           price: selectedServices.reduce((sum: number, s: any) => sum + s.price, 0),

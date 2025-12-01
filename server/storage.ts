@@ -156,6 +156,7 @@ export class MemStorage implements IStorage {
       clientId: appointment.clientId,
       clientName: appointment.clientName ?? "",
       serviceIds: appointment.serviceIds ?? [],
+      serviceNames: appointment.serviceNames ?? [],
       date: appointment.date,
       status: appointment.status ?? "pending",
       price: appointment.price ?? 0,
