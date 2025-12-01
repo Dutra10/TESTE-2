@@ -163,9 +163,14 @@ export default function ClientAppointments() {
                             <Clock className="h-4 w-4" />
                             {format(date, "HH:mm")}
                           </div>
-                          <div className="flex items-center gap-2 text-muted-foreground">
-                            <MapPin className="h-4 w-4" />
-                            {shop?.address?.split(',')[0]}
+                          <div className="flex flex-col gap-1">
+                            <div className="flex items-start gap-2 text-muted-foreground">
+                              <MapPin className="h-4 w-4 mt-0.5 flex-shrink-0" />
+                              <div className="text-xs leading-tight">
+                                <p>{shop?.address || "Endereço não informado"}</p>
+                                {shop?.phone && <p className="text-primary mt-1">{shop.phone}</p>}
+                              </div>
+                            </div>
                           </div>
                         </div>
 
