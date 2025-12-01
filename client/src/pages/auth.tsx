@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { useStore } from "@/lib/store";
 import { Button } from "@/components/ui/button";
@@ -17,7 +17,18 @@ export default function AuthPage() {
   const { toast } = useToast();
   
   const [isSignup, setIsSignup] = useState(false);
+  const [barbershopSlug, setBarbershopSlug] = useState<string | null>(null);
   const [tab, setTab] = useState("barber");
+  
+  // Pega o slug da barbearia da URL (query parameter)
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const slug = params.get("barbershop");
+    if (slug) {
+      setBarbershopSlug(slug);
+      setTab("client"); // Se vem de link de agendamento, começa em cliente
+    }
+  }, []);
   
   // Login fields
   const [barberEmail, setBarberEmail] = useState("");
@@ -84,7 +95,11 @@ export default function AuthPage() {
       title: "Bem-vindo!",
       description: "Você pode agendar seu corte agora.",
     });
-    setLocation("/barbearia/royal-cuts/agendar");
+    
+    const redirectUrl = barbershopSlug 
+      ? `/barbearia/${barbershopSlug}/agendar`
+      : "/barbearia/royal-cuts/agendar";
+    setLocation(redirectUrl);
   };
 
   const handleBarberSignup = async (e: React.FormEvent) => {
@@ -157,7 +172,10 @@ export default function AuthPage() {
     });
     
     loginAsClient(signupEmail, signupPassword);
-    setLocation("/barbearia/royal-cuts/agendar");
+    const redirectUrl = barbershopSlug 
+      ? `/barbearia/${barbershopSlug}/agendar`
+      : "/barbearia/royal-cuts/agendar";
+    setLocation(redirectUrl);
   };
 
   return (
@@ -183,12 +201,14 @@ export default function AuthPage() {
         </div>
 
         <Tabs value={tab} onValueChange={setTab} className="w-full">
-          <TabsList className="grid w-full grid-cols-2 mb-6 bg-black/40 border border-white/10 p-1">
-            <TabsTrigger value="barber" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground font-heading tracking-wider uppercase">
-              <Scissors className="mr-2 h-4 w-4" />
-              Sou Barbeiro
-            </TabsTrigger>
-            <TabsTrigger value="client" className="data-[state=active]:bg-white data-[state=active]:text-black font-heading tracking-wider uppercase">
+          <TabsList className={`w-full mb-6 bg-black/40 border border-white/10 p-1 ${barbershopSlug ? 'grid-cols-1' : 'grid grid-cols-2'}`}>
+            {!barbershopSlug && (
+              <TabsTrigger value="barber" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground font-heading tracking-wider uppercase">
+                <Scissors className="mr-2 h-4 w-4" />
+                Sou Barbeiro
+              </TabsTrigger>
+            )}
+            <TabsTrigger value="client" className="data-[state=active]:bg-white data-[state=active]:text-black font-heading tracking-wider uppercase w-full">
               <User className="mr-2 h-4 w-4" />
               Sou Cliente
             </TabsTrigger>

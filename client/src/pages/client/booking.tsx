@@ -223,7 +223,7 @@ export default function BookingPage() {
         description: "Por favor, faça login para confirmar o agendamento.",
         variant: "destructive"
       });
-      setLocation("/auth");
+      setLocation(`/auth?barbershop=${shopSlug}`);
       return;
     }
 
