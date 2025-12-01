@@ -32,7 +32,10 @@ export default function BarberExpenses() {
   const { toast } = useToast();
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [showCalendar, setShowCalendar] = useState(false);
+  const [showFilterStartCal, setShowFilterStartCal] = useState(false);
+  const [showFilterEndCal, setShowFilterEndCal] = useState(false);
   const [calendarMonth, setCalendarMonth] = useState(new Date());
+  const [calendarFilterMonth, setCalendarFilterMonth] = useState(new Date());
   
   const today = format(new Date(), 'yyyy-MM-dd');
   const [filterStart, setFilterStart] = useState(today);
@@ -289,26 +292,136 @@ export default function BarberExpenses() {
         {/* Filtro de Período */}
         <Card className="bg-card/50 border-white/5">
           <CardContent className="pt-6">
-            <div className="flex gap-4 items-center flex-wrap">
-              <div className="flex items-center gap-2">
-                <div className="grid gap-1">
+            <div className="space-y-4">
+              <div className="flex gap-4 items-center flex-wrap">
+                <div className="relative">
                   <Label className="text-xs">De</Label>
-                  <Input
-                    type="date"
-                    value={filterStart}
-                    onChange={(e) => setFilterStart(e.target.value)}
-                    className="bg-white/5 border-white/10 w-40"
-                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-40 justify-start text-left font-normal bg-white/5 border-white/10 hover:bg-white/10 mt-1"
+                    onClick={() => setShowFilterStartCal(!showFilterStartCal)}
+                  >
+                    <Calendar className="mr-2 h-4 w-4" />
+                    {format(new Date(filterStart + 'T00:00:00'), 'dd/MM/yyyy')}
+                  </Button>
+                  {showFilterStartCal && (
+                    <div className="absolute top-full left-0 mt-2 p-3 bg-card border border-white/10 rounded-lg z-50 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setCalendarFilterMonth(subMonths(calendarFilterMonth, 1))}
+                        >
+                          <ChevronLeft className="h-4 w-4" />
+                        </Button>
+                        <h3 className="font-semibold text-sm">
+                          {format(calendarFilterMonth, 'MMMM yyyy', { locale: ptBR })}
+                        </h3>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setCalendarFilterMonth(addMonths(calendarFilterMonth, 1))}
+                        >
+                          <ChevronRight className="h-4 w-4" />
+                        </Button>
+                      </div>
+                      <div className="grid grid-cols-7 gap-1 text-center">
+                        {['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sab'].map(day => (
+                          <div key={day} className="text-xs font-medium text-white/50 p-1">
+                            {day}
+                          </div>
+                        ))}
+                        {generateCalendarDays(calendarFilterMonth).map((day, idx) => {
+                          if (day === null) return <div key={`empty-${idx}`} />;
+                          const dateStr = format(new Date(calendarFilterMonth.getFullYear(), calendarFilterMonth.getMonth(), day), 'yyyy-MM-dd');
+                          const isSelected = dateStr === filterStart;
+                          return (
+                            <button
+                              type="button"
+                              key={day}
+                              onClick={() => {
+                                setFilterStart(dateStr);
+                                setShowFilterStartCal(false);
+                              }}
+                              className={`p-1 rounded text-xs font-medium transition-colors ${
+                                isSelected ? 'bg-red-600 text-white' : 'hover:bg-white/10 text-white'
+                              }`}
+                            >
+                              {day}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </div>
                 
-                <div className="grid gap-1">
+                <div className="relative">
                   <Label className="text-xs">Até</Label>
-                  <Input
-                    type="date"
-                    value={filterEnd}
-                    onChange={(e) => setFilterEnd(e.target.value)}
-                    className="bg-white/5 border-white/10 w-40"
-                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-40 justify-start text-left font-normal bg-white/5 border-white/10 hover:bg-white/10 mt-1"
+                    onClick={() => setShowFilterEndCal(!showFilterEndCal)}
+                  >
+                    <Calendar className="mr-2 h-4 w-4" />
+                    {format(new Date(filterEnd + 'T00:00:00'), 'dd/MM/yyyy')}
+                  </Button>
+                  {showFilterEndCal && (
+                    <div className="absolute top-full left-0 mt-2 p-3 bg-card border border-white/10 rounded-lg z-50 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setCalendarFilterMonth(subMonths(calendarFilterMonth, 1))}
+                        >
+                          <ChevronLeft className="h-4 w-4" />
+                        </Button>
+                        <h3 className="font-semibold text-sm">
+                          {format(calendarFilterMonth, 'MMMM yyyy', { locale: ptBR })}
+                        </h3>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setCalendarFilterMonth(addMonths(calendarFilterMonth, 1))}
+                        >
+                          <ChevronRight className="h-4 w-4" />
+                        </Button>
+                      </div>
+                      <div className="grid grid-cols-7 gap-1 text-center">
+                        {['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sab'].map(day => (
+                          <div key={day} className="text-xs font-medium text-white/50 p-1">
+                            {day}
+                          </div>
+                        ))}
+                        {generateCalendarDays(calendarFilterMonth).map((day, idx) => {
+                          if (day === null) return <div key={`empty-${idx}`} />;
+                          const dateStr = format(new Date(calendarFilterMonth.getFullYear(), calendarFilterMonth.getMonth(), day), 'yyyy-MM-dd');
+                          const isSelected = dateStr === filterEnd;
+                          return (
+                            <button
+                              type="button"
+                              key={day}
+                              onClick={() => {
+                                setFilterEnd(dateStr);
+                                setShowFilterEndCal(false);
+                              }}
+                              className={`p-1 rounded text-xs font-medium transition-colors ${
+                                isSelected ? 'bg-red-600 text-white' : 'hover:bg-white/10 text-white'
+                              }`}
+                            >
+                              {day}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </div>
                 
                 <Button 
