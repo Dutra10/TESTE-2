@@ -345,6 +345,19 @@ export const useStore = create<AppState>()(
             role: 'client',
           },
         }));
+
+        // Sync all barbershops for client to view
+        fetch(`/api/barbershops`)
+          .then(res => res.json())
+          .then(data => {
+            if (data.barbershops && Array.isArray(data.barbershops)) {
+              set((state) => ({
+                barbershops: data.barbershops
+              }));
+            }
+          })
+          .catch(err => console.error('❌ Error syncing barbershops:', err));
+
         return true;
       },
 
