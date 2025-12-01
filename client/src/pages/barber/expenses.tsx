@@ -22,7 +22,10 @@ import {
   DialogTitle, 
   DialogTrigger 
 } from "@/components/ui/dialog";
-import { Plus, Trash2 } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { DayPicker } from "react-day-picker";
+import "react-day-picker/dist/style.css";
+import { Plus, Trash2, Calendar } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { useToast } from "@/hooks/use-toast";
@@ -31,8 +34,10 @@ export default function BarberExpenses() {
   const { expenses, addExpense, deleteExpense, currentUser, syncExpensesFromAPI } = useStore();
   const { toast } = useToast();
   const [isAddOpen, setIsAddOpen] = useState(false);
-  const [filterStart, setFilterStart] = useState('');
-  const [filterEnd, setFilterEnd] = useState('');
+  
+  const today = new Date();
+  const [filterStart, setFilterStart] = useState<Date>(today);
+  const [filterEnd, setFilterEnd] = useState<Date>(today);
 
   const [newExpense, setNewExpense] = useState({
     name: '',
@@ -101,11 +106,14 @@ export default function BarberExpenses() {
 
   // Filtrar despesas por período
   const filteredExpenses = expenses.filter(e => {
-    if (!filterStart && !filterEnd) return true;
+    const expenseDate = parseISO(e.date);
     
-    const expenseDate = e.date.split('T')[0]; // formato YYYY-MM-DD
-    if (filterStart && expenseDate < filterStart) return false;
-    if (filterEnd && expenseDate > filterEnd) return false;
+    // Comparar apenas as datas (sem a hora)
+    const startDate = new Date(filterStart.getFullYear(), filterStart.getMonth(), filterStart.getDate());
+    const endDate = new Date(filterEnd.getFullYear(), filterEnd.getMonth(), filterEnd.getDate());
+    const expenseDateOnly = new Date(expenseDate.getFullYear(), expenseDate.getMonth(), expenseDate.getDate());
+    
+    if (expenseDateOnly < startDate || expenseDateOnly > endDate) return false;
     return true;
   });
 
@@ -196,51 +204,61 @@ export default function BarberExpenses() {
           </Card>
         </div>
 
-        {/* Filtro de Período */}
+        {/* Filtro de Período com Calendário */}
         <Card className="bg-card/50 border-white/5">
-          <CardHeader>
-            <CardTitle>Filtrar por Período</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid gap-4 md:grid-cols-2">
-              <div className="grid gap-2">
-                <Label htmlFor="filter-start">Data Início</Label>
-                <Input
-                  id="filter-start"
-                  type="date"
-                  value={filterStart}
-                  onChange={(e) => setFilterStart(e.target.value)}
-                  className="bg-white/5 border-white/10"
-                />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="filter-end">Data Fim</Label>
-                <Input
-                  id="filter-end"
-                  type="date"
-                  value={filterEnd}
-                  onChange={(e) => setFilterEnd(e.target.value)}
-                  className="bg-white/5 border-white/10"
-                />
+          <CardContent className="pt-6">
+            <div className="flex gap-4 items-center flex-wrap">
+              <div className="flex items-center gap-2">
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button variant="outline" className="border-white/10 gap-2 bg-white/5">
+                      <Calendar className="h-4 w-4" />
+                      {format(filterStart, 'dd.MM.yyyy')}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0 bg-card border-white/10">
+                    <DayPicker
+                      mode="single"
+                      selected={filterStart}
+                      onSelect={(date) => date && setFilterStart(date)}
+                      locale={ptBR}
+                      className="text-white"
+                    />
+                  </PopoverContent>
+                </Popover>
+                
+                <span className="text-muted-foreground">a</span>
+                
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button variant="outline" className="border-white/10 gap-2 bg-white/5">
+                      <Calendar className="h-4 w-4" />
+                      {format(filterEnd, 'dd.MM.yyyy')}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0 bg-card border-white/10">
+                    <DayPicker
+                      mode="single"
+                      selected={filterEnd}
+                      onSelect={(date) => date && setFilterEnd(date)}
+                      locale={ptBR}
+                      className="text-white"
+                    />
+                  </PopoverContent>
+                </Popover>
+                
+                <Button 
+                  onClick={() => {
+                    setFilterStart(today);
+                    setFilterEnd(today);
+                  }}
+                  variant="outline"
+                  className="border-white/10"
+                >
+                  Hoje
+                </Button>
               </div>
             </div>
-            <div className="flex gap-2">
-              <Button 
-                onClick={() => {
-                  setFilterStart('');
-                  setFilterEnd('');
-                }}
-                variant="outline"
-                className="border-white/10"
-              >
-                Limpar Filtro
-              </Button>
-            </div>
-            {(filterStart || filterEnd) && (
-              <p className="text-sm text-primary">
-                Período filtrado: {filterStart ? format(parseISO(filterStart), 'dd/MM/yyyy') : 'Início'} a {filterEnd ? format(parseISO(filterEnd), 'dd/MM/yyyy') : 'Fim'}
-              </p>
-            )}
           </CardContent>
         </Card>
 
