@@ -84,30 +84,24 @@ export default function BookingPage() {
       }
 
       try {
-        // First try to get from Zustand store (has workingHours)
-        const storeShop = barbershops.find(b => b.slug === shopSlug);
-        
-        if (storeShop) {
-          setShop(storeShop);
-        } else {
-          // Fallback to API if not in store
-          const shopRes = await fetch(`/api/barbershops/${shopSlug}`);
-          if (!shopRes.ok) {
-            console.error("Barbershop not found:", shopSlug);
-            setError(true);
-            setLoading(false);
-            return;
-          }
-          
-          const shopData = await shopRes.json();
-          if (!shopData.barbershop) {
-            setError(true);
-            setLoading(false);
-            return;
-          }
-          
-          setShop(shopData.barbershop);
+        // ALWAYS fetch from backend to get the most recent data
+        // This ensures clients see updated phone/address when barber changes settings
+        const shopRes = await fetch(`/api/barbershops/${shopSlug}`);
+        if (!shopRes.ok) {
+          console.error("Barbershop not found:", shopSlug);
+          setError(true);
+          setLoading(false);
+          return;
         }
+        
+        const shopData = await shopRes.json();
+        if (!shopData.barbershop) {
+          setError(true);
+          setLoading(false);
+          return;
+        }
+        
+        setShop(shopData.barbershop);
 
         // Load services
         await loadServices(shopSlug);
@@ -115,11 +109,29 @@ export default function BookingPage() {
         setLoading(false);
         
         // Auto-refresh services every 5 seconds to catch when barber enables/disables services
-        const interval = setInterval(() => {
+        // Also refresh barbershop data every 10 seconds to get updated phone/address
+        const servicesInterval = setInterval(() => {
           loadServices(shopSlug);
         }, 5000);
         
-        return () => clearInterval(interval);
+        const barbershopInterval = setInterval(async () => {
+          try {
+            const res = await fetch(`/api/barbershops/${shopSlug}`);
+            if (res.ok) {
+              const data = await res.json();
+              if (data.barbershop) {
+                setShop(data.barbershop);
+              }
+            }
+          } catch (err) {
+            console.error("Error refreshing barbershop:", err);
+          }
+        }, 10000);
+        
+        return () => {
+          clearInterval(servicesInterval);
+          clearInterval(barbershopInterval);
+        };
       } catch (err) {
         console.error("Error loading booking page:", err);
         setError(true);
@@ -128,7 +140,7 @@ export default function BookingPage() {
     };
 
     loadData();
-  }, [shopSlug, barbershops]); // Add barbershops to dependencies
+  }, [shopSlug]); // Add barbershops to dependencies
 
   // Steps: 0 = Service, 1 = Date/Time, 2 = Confirm
   const [step, setStep] = useState(0);
