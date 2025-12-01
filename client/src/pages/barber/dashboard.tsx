@@ -60,7 +60,14 @@ export default function BarberDashboard() {
   const monthlyRevenue = monthlyAppointments.reduce((sum, app) => sum + app.price, 0);
   
   const monthlyExpenses = (expenses || []).filter(e => {
-    const date = parseISO(e.date);
+    // Se for YYYY-MM-DD (string sem timezone), criar date local
+    let date: Date;
+    if (typeof e.date === 'string' && !e.date.includes('T')) {
+      const [year, month, day] = e.date.split('-');
+      date = new Date(parseInt(year), parseInt(month) - 1, parseInt(day));
+    } else {
+      date = parseISO(e.date);
+    }
     return date >= currentMonthStart && date <= currentMonthEnd;
   }).reduce((sum, e) => sum + e.amount, 0);
 

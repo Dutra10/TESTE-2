@@ -261,9 +261,21 @@ export default function BarberExpenses() {
                 {filteredExpenses.map((expense) => (
                   <TableRow key={expense.id} className="border-white/5 hover:bg-white/5">
                     <TableCell>
-                      {typeof expense.date === 'string' && !expense.date.includes('T')
-                        ? format(parseISO(expense.date + 'T00:00:00Z'), 'dd/MM/yyyy', { locale: ptBR })
-                        : format(parseISO(expense.date), 'dd/MM/yyyy', { locale: ptBR })}
+                      {(() => {
+                        let dateStr = expense.date;
+                        if (typeof dateStr === 'string') {
+                          // Se for YYYY-MM-DD (string pura sem timezone)
+                          if (!dateStr.includes('T')) {
+                            const [year, month, day] = dateStr.split('-');
+                            // Criar data SEM timezone (parse local)
+                            return `${day}/${month}/${year}`;
+                          } else {
+                            // Se for ISO, usar parseISO
+                            return format(parseISO(dateStr), 'dd/MM/yyyy', { locale: ptBR });
+                          }
+                        }
+                        return 'Data inválida';
+                      })()}
                     </TableCell>
                     <TableCell className="font-medium text-white">{expense.name}</TableCell>
                     <TableCell><Badge variant="secondary" className="bg-white/10 text-white/70">{expense.category}</Badge></TableCell>
