@@ -46,9 +46,10 @@ export default function BarberExpenses() {
   // Quando o dialog abre, atualizar a data para hoje
   useEffect(() => {
     if (isAddOpen) {
+      const todayStr = format(new Date(), 'yyyy-MM-dd');
       setNewExpense(prev => ({
         ...prev,
-        date: new Date().toISOString().split('T')[0],
+        date: todayStr,
       }));
     }
   }, [isAddOpen]);
@@ -72,15 +73,20 @@ export default function BarberExpenses() {
     e.preventDefault();
     if (!newExpense.name || !newExpense.amount) return;
 
+    // Converter data corretamente sem timezone issues
+    // Input format: YYYY-MM-DD -> ISO: YYYY-MM-DDTHH:mm:ss.sssZ
+    const dateStr = `${newExpense.date}T00:00:00.000Z`;
+
     addExpense({
       name: newExpense.name,
       amount: parseFloat(newExpense.amount),
       category: newExpense.category || 'Geral',
-      date: new Date(newExpense.date).toISOString(),
+      date: dateStr,
     });
 
     setIsAddOpen(false);
-    setNewExpense({ name: '', amount: '', category: '', date: new Date().toISOString().split('T')[0] });
+    const todayStr = format(new Date(), 'yyyy-MM-dd');
+    setNewExpense({ name: '', amount: '', category: '', date: todayStr });
     
     // Sincronizar imediatamente após adicionar
     setTimeout(() => {
