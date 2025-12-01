@@ -206,17 +206,18 @@ export default function BarberExpenses() {
                     </Button>
                     
                     {showCalendar && (
-                      <div className="mt-3 p-4 bg-card border border-white/10 rounded-lg space-y-4">
-                        <div className="flex items-center justify-between">
+                      <div className="mt-3 p-4 bg-black/40 border border-white/10 rounded-lg space-y-4 w-80">
+                        <div className="flex items-center justify-between px-2">
                           <Button
                             type="button"
                             variant="ghost"
                             size="sm"
                             onClick={() => setCalendarMonth(subMonths(calendarMonth, 1))}
+                            className="hover:bg-white/5"
                           >
-                            <ChevronLeft className="h-4 w-4" />
+                            <ChevronLeft className="h-5 w-5" />
                           </Button>
-                          <h3 className="font-semibold text-sm">
+                          <h3 className="font-semibold text-sm uppercase tracking-wide">
                             {format(calendarMonth, 'MMMM yyyy', { locale: ptBR })}
                           </h3>
                           <Button
@@ -224,21 +225,22 @@ export default function BarberExpenses() {
                             variant="ghost"
                             size="sm"
                             onClick={() => setCalendarMonth(addMonths(calendarMonth, 1))}
+                            className="hover:bg-white/5"
                           >
-                            <ChevronRight className="h-4 w-4" />
+                            <ChevronRight className="h-5 w-5" />
                           </Button>
                         </div>
                         
-                        <div className="space-y-2">
-                          <div className="grid grid-cols-7 gap-2 text-center">
+                        <div className="space-y-3">
+                          <div className="grid grid-cols-7 gap-1 text-center px-2">
                             {['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sab'].map(day => (
-                              <div key={day} className="text-xs font-medium text-white/50 h-8 flex items-center justify-center">
+                              <div key={day} className="text-xs font-semibold text-white/60 h-8 flex items-center justify-center">
                                 {day}
                               </div>
                             ))}
                           </div>
                           
-                          <div className="grid grid-cols-7 gap-2 text-center">
+                          <div className="grid grid-cols-7 gap-1 text-center px-2">
                             {generateCalendarDays(calendarMonth).map((day, idx) => {
                               if (day === null) {
                                 return <div key={`empty-${idx}`} />;
@@ -256,12 +258,12 @@ export default function BarberExpenses() {
                                     setShowCalendar(false);
                                   }}
                                   disabled={isPastDate}
-                                  className={`p-2 h-8 rounded text-sm font-medium transition-colors flex items-center justify-center ${
+                                  className={`h-9 rounded font-semibold text-sm transition-colors flex items-center justify-center ${
                                     isSelected
-                                      ? 'bg-red-600 text-white'
+                                      ? 'bg-orange-500 text-white font-bold'
                                       : isPastDate
-                                      ? 'text-white/30 cursor-not-allowed'
-                                      : 'hover:bg-white/10 text-white'
+                                      ? 'text-white/20 cursor-not-allowed'
+                                      : 'text-white hover:bg-white/10'
                                   }`}
                                 >
                                   {day}
@@ -310,17 +312,18 @@ export default function BarberExpenses() {
                     {format(new Date(filterStart + 'T00:00:00'), 'dd/MM/yyyy')}
                   </Button>
                   {showFilterStartCal && (
-                    <div className="absolute top-full left-0 mt-2 p-3 bg-card border border-white/10 rounded-lg z-50 space-y-3">
-                      <div className="flex items-center justify-between">
+                    <div className="absolute top-full left-0 mt-2 p-4 bg-black/40 border border-white/10 rounded-lg z-50 space-y-4 w-80">
+                      <div className="flex items-center justify-between px-2">
                         <Button
                           type="button"
                           variant="ghost"
                           size="sm"
                           onClick={() => setCalendarFilterMonth(subMonths(calendarFilterMonth, 1))}
+                          className="hover:bg-white/5"
                         >
-                          <ChevronLeft className="h-4 w-4" />
+                          <ChevronLeft className="h-5 w-5" />
                         </Button>
-                        <h3 className="font-semibold text-sm">
+                        <h3 className="font-semibold text-sm uppercase tracking-wide">
                           {format(calendarFilterMonth, 'MMMM yyyy', { locale: ptBR })}
                         </h3>
                         <Button
@@ -328,19 +331,20 @@ export default function BarberExpenses() {
                           variant="ghost"
                           size="sm"
                           onClick={() => setCalendarFilterMonth(addMonths(calendarFilterMonth, 1))}
+                          className="hover:bg-white/5"
                         >
-                          <ChevronRight className="h-4 w-4" />
+                          <ChevronRight className="h-5 w-5" />
                         </Button>
                       </div>
-                      <div className="space-y-2">
-                        <div className="grid grid-cols-7 gap-2 text-center">
+                      <div className="space-y-3">
+                        <div className="grid grid-cols-7 gap-1 text-center px-2">
                           {['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sab'].map(day => (
-                            <div key={day} className="text-xs font-medium text-white/50 h-8 flex items-center justify-center">
+                            <div key={day} className="text-xs font-semibold text-white/60 h-8 flex items-center justify-center">
                               {day}
                             </div>
                           ))}
                         </div>
-                        <div className="grid grid-cols-7 gap-2 text-center">
+                        <div className="grid grid-cols-7 gap-1 text-center px-2">
                           {generateCalendarDays(calendarFilterMonth).map((day, idx) => {
                             if (day === null) return <div key={`empty-${idx}`} />;
                             const dateStr = format(new Date(calendarFilterMonth.getFullYear(), calendarFilterMonth.getMonth(), day), 'yyyy-MM-dd');
@@ -353,8 +357,8 @@ export default function BarberExpenses() {
                                   setFilterStart(dateStr);
                                   setShowFilterStartCal(false);
                                 }}
-                                className={`p-2 h-8 rounded text-sm font-medium transition-colors flex items-center justify-center ${
-                                  isSelected ? 'bg-red-600 text-white' : 'hover:bg-white/10 text-white'
+                                className={`h-9 rounded font-semibold text-sm transition-colors flex items-center justify-center ${
+                                  isSelected ? 'bg-orange-500 text-white font-bold' : 'text-white hover:bg-white/10'
                                 }`}
                               >
                                 {day}
@@ -379,17 +383,18 @@ export default function BarberExpenses() {
                     {format(new Date(filterEnd + 'T00:00:00'), 'dd/MM/yyyy')}
                   </Button>
                   {showFilterEndCal && (
-                    <div className="absolute top-full left-0 mt-2 p-3 bg-card border border-white/10 rounded-lg z-50 space-y-3">
-                      <div className="flex items-center justify-between">
+                    <div className="absolute top-full left-0 mt-2 p-4 bg-black/40 border border-white/10 rounded-lg z-50 space-y-4 w-80">
+                      <div className="flex items-center justify-between px-2">
                         <Button
                           type="button"
                           variant="ghost"
                           size="sm"
                           onClick={() => setCalendarFilterMonth(subMonths(calendarFilterMonth, 1))}
+                          className="hover:bg-white/5"
                         >
-                          <ChevronLeft className="h-4 w-4" />
+                          <ChevronLeft className="h-5 w-5" />
                         </Button>
-                        <h3 className="font-semibold text-sm">
+                        <h3 className="font-semibold text-sm uppercase tracking-wide">
                           {format(calendarFilterMonth, 'MMMM yyyy', { locale: ptBR })}
                         </h3>
                         <Button
@@ -397,19 +402,20 @@ export default function BarberExpenses() {
                           variant="ghost"
                           size="sm"
                           onClick={() => setCalendarFilterMonth(addMonths(calendarFilterMonth, 1))}
+                          className="hover:bg-white/5"
                         >
-                          <ChevronRight className="h-4 w-4" />
+                          <ChevronRight className="h-5 w-5" />
                         </Button>
                       </div>
-                      <div className="space-y-2">
-                        <div className="grid grid-cols-7 gap-2 text-center">
+                      <div className="space-y-3">
+                        <div className="grid grid-cols-7 gap-1 text-center px-2">
                           {['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sab'].map(day => (
-                            <div key={day} className="text-xs font-medium text-white/50 h-8 flex items-center justify-center">
+                            <div key={day} className="text-xs font-semibold text-white/60 h-8 flex items-center justify-center">
                               {day}
                             </div>
                           ))}
                         </div>
-                        <div className="grid grid-cols-7 gap-2 text-center">
+                        <div className="grid grid-cols-7 gap-1 text-center px-2">
                           {generateCalendarDays(calendarFilterMonth).map((day, idx) => {
                             if (day === null) return <div key={`empty-${idx}`} />;
                             const dateStr = format(new Date(calendarFilterMonth.getFullYear(), calendarFilterMonth.getMonth(), day), 'yyyy-MM-dd');
@@ -422,8 +428,8 @@ export default function BarberExpenses() {
                                   setFilterEnd(dateStr);
                                   setShowFilterEndCal(false);
                                 }}
-                                className={`p-2 h-8 rounded text-sm font-medium transition-colors flex items-center justify-center ${
-                                  isSelected ? 'bg-red-600 text-white' : 'hover:bg-white/10 text-white'
+                                className={`h-9 rounded font-semibold text-sm transition-colors flex items-center justify-center ${
+                                  isSelected ? 'bg-orange-500 text-white font-bold' : 'text-white hover:bg-white/10'
                                 }`}
                               >
                                 {day}
