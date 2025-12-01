@@ -222,17 +222,17 @@ export async function registerRoutes(
   });
 
   // GET /barbershop/:slug/services - Get services by barbershop slug
-  app.get("/barbershop/:slug/services", (req, res) => {
+  app.get("/barbershop/:slug/services", async (req, res) => {
     try {
       const { slug } = req.params;
       
-      const shop = barbershopsStore.find(s => s.slug === slug);
+      const shop = await storage.getBarbershopBySlug(slug);
       if (!shop) {
         console.error(`❌ Barbearia com slug ${slug} não encontrada`);
         return res.status(404).json({ error: "Barbearia não encontrada" });
       }
       
-      const services = servicesStore.filter(s => s.barbershopId === shop.id && s.active);
+      const services = await storage.getServicesByBarbershop(shop.id);
       console.log(`📋 Fetching ${services.length} services for barbershop ${shop.name} (${slug})`);
       res.json(services);
     } catch (err) {
@@ -242,10 +242,10 @@ export async function registerRoutes(
   });
 
   // GET /api/services/:barbershopId - Get services for barbershop (legacy)
-  app.get("/api/services/:barbershopId", (req, res) => {
+  app.get("/api/services/:barbershopId", async (req, res) => {
     try {
       const { barbershopId } = req.params;
-      const services = servicesStore.filter(s => s.barbershopId === barbershopId && s.active);
+      const services = await storage.getServicesByBarbershop(barbershopId);
       console.log(`📋 Fetching ${services.length} services for barbershop ${barbershopId}`);
       res.json({ services });
     } catch (err) {
@@ -254,7 +254,7 @@ export async function registerRoutes(
   });
 
   // POST /api/services - Create new service
-  app.post("/api/services", (req, res) => {
+  app.post("/api/services", async (req, res) => {
     try {
       const { barbershopId, name, price, durationMinutes, description } = req.body;
       
@@ -262,17 +262,15 @@ export async function registerRoutes(
         return res.status(400).json({ error: "barbershopId and name required" });
       }
       
-      const newService = {
-        id: `svc-${Math.random().toString(36).substr(2, 9)}`,
+      const newService = await storage.createService({
         barbershopId,
         name,
         price: price || 0,
         durationMinutes: durationMinutes || 30,
         description: description || "",
         active: true
-      };
+      });
       
-      servicesStore.push(newService);
       res.json({ success: true, service: newService });
     } catch (err) {
       res.status(500).json({ error: "Failed to create service" });
@@ -280,7 +278,7 @@ export async function registerRoutes(
   });
 
   // PUT /api/services/:id - Toggle service active status
-  app.put("/api/services/:id", (req, res) => {
+  app.put("/api/services/:id", async (req, res) => {
     try {
       const { id } = req.params;
       const { barbershopId, active } = req.body;
@@ -289,12 +287,11 @@ export async function registerRoutes(
         return res.status(400).json({ error: "barbershopId and active required" });
       }
       
-      const service = servicesStore.find(s => s.id === id && s.barbershopId === barbershopId);
+      const service = await storage.updateService(id, { active });
       if (!service) {
         return res.status(404).json({ error: "Service not found" });
       }
       
-      service.active = active;
       console.log(`🔄 Service ${id} active status: ${active}`);
       res.json({ success: true, service });
     } catch (err) {
@@ -303,7 +300,7 @@ export async function registerRoutes(
   });
 
   // DELETE /api/services/:id - Delete service
-  app.delete("/api/services/:id", (req, res) => {
+  app.delete("/api/services/:id", async (req, res) => {
     try {
       const { id } = req.params;
       const { barbershopId } = req.body;
@@ -312,12 +309,11 @@ export async function registerRoutes(
         return res.status(400).json({ error: "barbershopId required" });
       }
       
-      const service = servicesStore.find(s => s.id === id && s.barbershopId === barbershopId);
-      if (!service) {
+      const deleted = await storage.deleteService(id);
+      if (!deleted) {
         return res.status(404).json({ error: "Service not found" });
       }
       
-      service.active = false;
       console.log(`🗑️ Service ${id} deleted for barbershop ${barbershopId}`);
       res.json({ success: true });
     } catch (err) {

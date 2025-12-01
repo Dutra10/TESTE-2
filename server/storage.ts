@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type Barbershop, type InsertBarbershop } from "@shared/schema";
+import { type User, type InsertUser, type Barbershop, type InsertBarbershop, type Service, type InsertService } from "@shared/schema";
 import { randomUUID } from "crypto";
 
 // modify the interface with any CRUD methods
@@ -13,15 +13,21 @@ export interface IStorage {
   getAllBarbershops(): Promise<Barbershop[]>;
   createBarbershop(shop: InsertBarbershop): Promise<Barbershop>;
   updateBarbershop(id: string, shop: Partial<InsertBarbershop>): Promise<Barbershop | undefined>;
+  getServicesByBarbershop(barbershopId: string): Promise<Service[]>;
+  createService(service: InsertService): Promise<Service>;
+  updateService(id: string, service: Partial<InsertService>): Promise<Service | undefined>;
+  deleteService(id: string): Promise<boolean>;
 }
 
 export class MemStorage implements IStorage {
   private users: Map<string, User>;
   private barbershops: Map<string, Barbershop>;
+  private services: Map<string, Service>;
 
   constructor() {
     this.users = new Map();
     this.barbershops = new Map();
+    this.services = new Map();
   }
 
   async getUser(id: string): Promise<User | undefined> {
@@ -86,6 +92,46 @@ export class MemStorage implements IStorage {
     
     this.barbershops.set(id, updated);
     return updated;
+  }
+
+  async getServicesByBarbershop(barbershopId: string): Promise<Service[]> {
+    return Array.from(this.services.values()).filter(s => s.barbershopId === barbershopId && s.active);
+  }
+
+  async createService(service: InsertService): Promise<Service> {
+    const id = randomUUID();
+    const newService: Service = {
+      id,
+      barbershopId: service.barbershopId,
+      name: service.name,
+      price: service.price ?? 0,
+      durationMinutes: service.durationMinutes ?? 30,
+      description: service.description ?? "",
+      active: service.active ?? true,
+    };
+    this.services.set(id, newService);
+    return newService;
+  }
+
+  async updateService(id: string, service: Partial<InsertService>): Promise<Service | undefined> {
+    const existing = this.services.get(id);
+    if (!existing) return undefined;
+    
+    const updated: Service = {
+      ...existing,
+      name: service.name ?? existing.name,
+      price: service.price ?? existing.price,
+      durationMinutes: service.durationMinutes ?? existing.durationMinutes,
+      description: service.description ?? existing.description,
+      active: service.active ?? existing.active,
+    };
+    
+    this.services.set(id, updated);
+    return updated;
+  }
+
+  async deleteService(id: string): Promise<boolean> {
+    return this.services.delete(id);
   }
 }
 

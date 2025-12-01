@@ -20,6 +20,16 @@ export const barbershops = pgTable("barbershops", {
   workingHours: json("working_hours").default({}),
 });
 
+export const services = pgTable("services", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  barbershopId: varchar("barbershop_id").notNull(),
+  name: text("name").notNull(),
+  price: json("price").default(0),
+  durationMinutes: json("duration_minutes").default(30),
+  description: text("description").default(""),
+  active: json("active").default(true),
+});
+
 export const insertUserSchema = createInsertSchema(users).pick({
   username: true,
   password: true,
@@ -35,7 +45,18 @@ export const insertBarbershopSchema = createInsertSchema(barbershops).pick({
   workingHours: true,
 });
 
+export const insertServiceSchema = createInsertSchema(services).pick({
+  barbershopId: true,
+  name: true,
+  price: true,
+  durationMinutes: true,
+  description: true,
+  active: true,
+});
+
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type InsertBarbershop = z.infer<typeof insertBarbershopSchema>;
 export type Barbershop = typeof barbershops.$inferSelect;
+export type InsertService = z.infer<typeof insertServiceSchema>;
+export type Service = typeof services.$inferSelect;
