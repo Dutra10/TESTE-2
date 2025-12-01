@@ -31,6 +31,8 @@ export default function BarberExpenses() {
   const { expenses, addExpense, deleteExpense, currentUser, syncExpensesFromAPI } = useStore();
   const { toast } = useToast();
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [filterStart, setFilterStart] = useState('');
+  const [filterEnd, setFilterEnd] = useState('');
 
   const [newExpense, setNewExpense] = useState({
     name: '',
@@ -97,7 +99,17 @@ export default function BarberExpenses() {
     }
   };
 
-  const totalExpenses = expenses.reduce((sum, e) => sum + e.amount, 0);
+  // Filtrar despesas por período
+  const filteredExpenses = expenses.filter(e => {
+    if (!filterStart && !filterEnd) return true;
+    
+    const expenseDate = e.date.split('T')[0]; // formato YYYY-MM-DD
+    if (filterStart && expenseDate < filterStart) return false;
+    if (filterEnd && expenseDate > filterEnd) return false;
+    return true;
+  });
+
+  const totalExpenses = filteredExpenses.reduce((sum, e) => sum + e.amount, 0);
 
   return (
     <BarberLayout>
@@ -184,6 +196,54 @@ export default function BarberExpenses() {
           </Card>
         </div>
 
+        {/* Filtro de Período */}
+        <Card className="bg-card/50 border-white/5">
+          <CardHeader>
+            <CardTitle>Filtrar por Período</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid gap-2">
+                <Label htmlFor="filter-start">Data Início</Label>
+                <Input
+                  id="filter-start"
+                  type="date"
+                  value={filterStart}
+                  onChange={(e) => setFilterStart(e.target.value)}
+                  className="bg-white/5 border-white/10"
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="filter-end">Data Fim</Label>
+                <Input
+                  id="filter-end"
+                  type="date"
+                  value={filterEnd}
+                  onChange={(e) => setFilterEnd(e.target.value)}
+                  className="bg-white/5 border-white/10"
+                />
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <Button 
+                onClick={() => {
+                  setFilterStart('');
+                  setFilterEnd('');
+                }}
+                variant="outline"
+                className="border-white/10"
+              >
+                Limpar Filtro
+              </Button>
+            </div>
+            {(filterStart || filterEnd) && (
+              <p className="text-sm text-primary">
+                Período filtrado: {filterStart ? format(parseISO(filterStart), 'dd/MM/yyyy') : 'Início'} a {filterEnd ? format(parseISO(filterEnd), 'dd/MM/yyyy') : 'Fim'}
+              </p>
+            )}
+          </CardContent>
+        </Card>
+
         <Card className="bg-card/50 border-white/5">
           <CardHeader>
             <CardTitle>Histórico de Despesas</CardTitle>
@@ -200,7 +260,7 @@ export default function BarberExpenses() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {expenses.map((expense) => (
+                {filteredExpenses.map((expense) => (
                   <TableRow key={expense.id} className="border-white/5 hover:bg-white/5">
                     <TableCell>{format(parseISO(expense.date), 'dd/MM/yyyy')}</TableCell>
                     <TableCell className="font-medium text-white">{expense.name}</TableCell>
