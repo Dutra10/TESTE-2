@@ -22,7 +22,14 @@ import {
   DialogTitle, 
   DialogTrigger 
 } from "@/components/ui/dialog";
-import { Plus, Trash2 } from "lucide-react";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { DayPicker } from "react-day-picker";
+import "react-day-picker/dist/style.css";
+import { Plus, Trash2, Calendar } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { useToast } from "@/hooks/use-toast";
@@ -173,14 +180,34 @@ export default function BarberExpenses() {
                     />
                   </div>
                   <div className="grid gap-2">
-                    <Label htmlFor="date">Data</Label>
-                    <Input
-                      id="date"
-                      type="date"
-                      value={newExpense.date}
-                      onChange={(e) => setNewExpense({...newExpense, date: e.target.value})}
-                      className="bg-white/5 border-white/10"
-                    />
+                    <Label>Data</Label>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant="outline"
+                          className="w-full justify-start text-left font-normal bg-white/5 border-white/10 hover:bg-white/10"
+                          data-testid="button-select-date"
+                        >
+                          <Calendar className="mr-2 h-4 w-4" />
+                          {newExpense.date ? format(new Date(newExpense.date + 'T00:00:00'), 'dd/MM/yyyy') : 'Selecionar data'}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0 bg-card border-white/10" align="start">
+                        <DayPicker
+                          mode="single"
+                          selected={new Date(newExpense.date + 'T00:00:00')}
+                          onSelect={(date) => {
+                            if (date) {
+                              const dateStr = format(date, 'yyyy-MM-dd');
+                              setNewExpense({...newExpense, date: dateStr});
+                            }
+                          }}
+                          locale={ptBR}
+                          disabled={(date) => date > new Date()}
+                          className="text-white [&_.rdp-cell_button.rdp-day_selected]:bg-red-600 [&_.rdp-head_cell]:text-white/70"
+                        />
+                      </PopoverContent>
+                    </Popover>
                   </div>
                 </div>
                 <DialogFooter>
