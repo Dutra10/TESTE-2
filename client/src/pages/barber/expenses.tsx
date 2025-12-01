@@ -39,6 +39,16 @@ export default function BarberExpenses() {
     date: new Date().toISOString().split('T')[0],
   });
 
+  // Quando o dialog abre, atualizar a data para hoje
+  useEffect(() => {
+    if (isAddOpen) {
+      setNewExpense(prev => ({
+        ...prev,
+        date: new Date().toISOString().split('T')[0],
+      }));
+    }
+  }, [isAddOpen]);
+
   // Sync expenses from API on mount and auto-refresh every 5 seconds
   useEffect(() => {
     if (currentUser?.barbershopId) {
