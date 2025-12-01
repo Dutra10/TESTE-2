@@ -160,32 +160,36 @@ export default function BarberDashboard() {
                         <ChevronRight className="h-4 w-4" />
                       </Button>
                     </div>
-                    <div className="grid grid-cols-7 gap-1 text-center">
-                      {['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sab'].map(day => (
-                        <div key={day} className="text-xs font-medium text-white/50 p-1">
-                          {day}
-                        </div>
-                      ))}
-                      {generateCalendarDays(calendarMonth).map((day, idx) => {
-                        if (day === null) return <div key={`empty-${idx}`} />;
-                        const dateStr = format(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), day), 'yyyy-MM-dd');
-                        const isSelected = dateStr === dateStart;
-                        return (
-                          <button
-                            type="button"
-                            key={day}
-                            onClick={() => {
-                              setDateStart(dateStr);
-                              setShowStartCalendar(false);
-                            }}
-                            className={`p-1 rounded text-xs font-medium transition-colors ${
-                              isSelected ? 'bg-primary text-white' : 'hover:bg-white/10 text-white'
-                            }`}
-                          >
+                    <div className="space-y-2">
+                      <div className="grid grid-cols-7 gap-2 text-center">
+                        {['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sab'].map(day => (
+                          <div key={day} className="text-xs font-medium text-white/50 h-8 flex items-center justify-center">
                             {day}
-                          </button>
-                        );
-                      })}
+                          </div>
+                        ))}
+                      </div>
+                      <div className="grid grid-cols-7 gap-2 text-center">
+                        {generateCalendarDays(calendarMonth).map((day, idx) => {
+                          if (day === null) return <div key={`empty-${idx}`} />;
+                          const dateStr = format(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), day), 'yyyy-MM-dd');
+                          const isSelected = dateStr === dateStart;
+                          return (
+                            <button
+                              type="button"
+                              key={day}
+                              onClick={() => {
+                                setDateStart(dateStr);
+                                setShowStartCalendar(false);
+                              }}
+                              className={`p-2 h-8 rounded text-sm font-medium transition-colors flex items-center justify-center ${
+                                isSelected ? 'bg-primary text-white' : 'hover:bg-white/10 text-white'
+                              }`}
+                            >
+                              {day}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
                   </div>
                 )}
@@ -224,32 +228,36 @@ export default function BarberDashboard() {
                         <ChevronRight className="h-4 w-4" />
                       </Button>
                     </div>
-                    <div className="grid grid-cols-7 gap-1 text-center">
-                      {['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sab'].map(day => (
-                        <div key={day} className="text-xs font-medium text-white/50 p-1">
-                          {day}
-                        </div>
-                      ))}
-                      {generateCalendarDays(calendarMonth).map((day, idx) => {
-                        if (day === null) return <div key={`empty-${idx}`} />;
-                        const dateStr = format(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), day), 'yyyy-MM-dd');
-                        const isSelected = dateStr === dateEnd;
-                        return (
-                          <button
-                            type="button"
-                            key={day}
-                            onClick={() => {
-                              setDateEnd(dateStr);
-                              setShowEndCalendar(false);
-                            }}
-                            className={`p-1 rounded text-xs font-medium transition-colors ${
-                              isSelected ? 'bg-primary text-white' : 'hover:bg-white/10 text-white'
-                            }`}
-                          >
+                    <div className="space-y-2">
+                      <div className="grid grid-cols-7 gap-2 text-center">
+                        {['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sab'].map(day => (
+                          <div key={day} className="text-xs font-medium text-white/50 h-8 flex items-center justify-center">
                             {day}
-                          </button>
-                        );
-                      })}
+                          </div>
+                        ))}
+                      </div>
+                      <div className="grid grid-cols-7 gap-2 text-center">
+                        {generateCalendarDays(calendarMonth).map((day, idx) => {
+                          if (day === null) return <div key={`empty-${idx}`} />;
+                          const dateStr = format(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), day), 'yyyy-MM-dd');
+                          const isSelected = dateStr === dateEnd;
+                          return (
+                            <button
+                              type="button"
+                              key={day}
+                              onClick={() => {
+                                setDateEnd(dateStr);
+                                setShowEndCalendar(false);
+                              }}
+                              className={`p-2 h-8 rounded text-sm font-medium transition-colors flex items-center justify-center ${
+                                isSelected ? 'bg-primary text-white' : 'hover:bg-white/10 text-white'
+                              }`}
+                            >
+                              {day}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
                   </div>
                 )}
