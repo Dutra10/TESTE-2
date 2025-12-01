@@ -206,7 +206,7 @@ export default function BarberExpenses() {
                     </Button>
                     
                     {showCalendar && (
-                      <div className="p-3 bg-white/5 border border-white/10 rounded-lg space-y-3">
+                      <div className="mt-3 p-4 bg-card border border-white/10 rounded-lg space-y-4">
                         <div className="flex items-center justify-between">
                           <Button
                             type="button"
@@ -229,9 +229,9 @@ export default function BarberExpenses() {
                           </Button>
                         </div>
                         
-                        <div className="grid grid-cols-7 gap-1 text-center">
+                        <div className="grid grid-cols-7 gap-2 text-center">
                           {['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sab'].map(day => (
-                            <div key={day} className="text-xs font-medium text-white/50 p-1">
+                            <div key={day} className="text-xs font-medium text-white/50 p-2">
                               {day}
                             </div>
                           ))}
@@ -253,7 +253,7 @@ export default function BarberExpenses() {
                                   setShowCalendar(false);
                                 }}
                                 disabled={isPastDate}
-                                className={`p-1 rounded text-xs font-medium transition-colors ${
+                                className={`p-2 rounded text-sm font-medium transition-colors ${
                                   isSelected
                                     ? 'bg-red-600 text-white'
                                     : isPastDate
