@@ -253,16 +253,12 @@ export const useStore = create<AppState>()(
         }
 
         set((state) => {
-          // Filter services to only show the barbershop's own services
-          const filteredServices = state.services.filter(s => s.barbershopId === account.barbershopId);
-          // Filter appointments and expenses to only show this barbershop's data
-          const filteredAppointments = state.appointments.filter(a => a.barbershopId === account.barbershopId);
-          const filteredExpenses = state.expenses.filter(e => e.barbershopId === account.barbershopId);
-          
+          // CRITICAL: Clear all data and only load THIS barbershop's data
           return {
-            services: filteredServices,
-            appointments: filteredAppointments,
-            expenses: filteredExpenses,
+            services: [],
+            appointments: [],
+            expenses: [],
+            barbershops: state.barbershops, // Keep all barbershops, but will fetch this one's data
             currentUser: {
               id: 'barber-' + Math.random().toString(36).substr(2, 9),
               name: account.name,
@@ -273,7 +269,7 @@ export const useStore = create<AppState>()(
           };
         });
         
-        // Sync barbershop and services from backend
+        // Sync THIS BARBERSHOP'S data from backend
         if (account.barbershopId) {
           // Fetch barbershop by ID from backend
           fetch(`/api/barbershops`)
@@ -283,16 +279,14 @@ export const useStore = create<AppState>()(
                 const backendBarbershop = data.barbershops.find((s: any) => s.id === account.barbershopId);
                 if (backendBarbershop) {
                   set((state) => ({
-                    barbershops: state.barbershops.map((s) =>
-                      s.id === account.barbershopId ? backendBarbershop : s
-                    )
+                    barbershops: [backendBarbershop]
                   }));
                 }
               }
             })
             .catch(err => console.error('❌ Error syncing barbershop:', err));
 
-          // Fetch services from backend
+          // Fetch ONLY THIS BARBERSHOP's services from backend
           fetch(`/api/services/${account.barbershopId}`)
             .then(res => res.json())
             .then(data => {
@@ -303,6 +297,30 @@ export const useStore = create<AppState>()(
               }
             })
             .catch(err => console.error('❌ Error syncing services:', err));
+
+          // Fetch ONLY THIS BARBERSHOP's appointments from backend
+          fetch(`/api/appointments?barbershopId=${account.barbershopId}`)
+            .then(res => res.json())
+            .then(data => {
+              if (data.appointments && Array.isArray(data.appointments)) {
+                set((state) => ({
+                  appointments: data.appointments
+                }));
+              }
+            })
+            .catch(err => console.error('❌ Error syncing appointments:', err));
+
+          // Fetch ONLY THIS BARBERSHOP's expenses from backend
+          fetch(`/api/expenses?barbershopId=${account.barbershopId}`)
+            .then(res => res.json())
+            .then(data => {
+              if (data.expenses && Array.isArray(data.expenses)) {
+                set((state) => ({
+                  expenses: data.expenses
+                }));
+              }
+            })
+            .catch(err => console.error('❌ Error syncing expenses:', err));
         }
         
         return true;
