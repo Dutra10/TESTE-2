@@ -76,7 +76,7 @@ export async function registerRoutes(
   // POST /api/appointments - Create new appointment
   app.post("/api/appointments", async (req, res) => {
     try {
-      const { barbershopId, clientId, clientName, serviceIds, serviceNames, date, price, notes } = req.body;
+      const { barbershopId, clientId, clientName, serviceIds, date, price, notes } = req.body;
       
       // Validate barbershopId exists
       if (!barbershopId || !clientId || !date) {
@@ -88,7 +88,6 @@ export async function registerRoutes(
         clientId,
         clientName: clientName || "",
         serviceIds: serviceIds || [],
-        serviceNames: serviceNames || [],
         date,
         status: "pending",
         price: price || 0,

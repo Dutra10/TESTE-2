@@ -130,7 +130,8 @@ export default function ClientAppointments() {
             <h2 className="text-lg font-bold text-primary uppercase">Próximos Agendamentos</h2>
             <div className="space-y-3">
               {upcomingAppointments.map((app) => {
-                const serviceNames = (app.serviceNames?.length > 0 ? app.serviceNames : []).join(' + ') || "Serviço";
+                const appointmentServices = services.filter(s => app.serviceIds?.includes(s.id));
+                const serviceNames = appointmentServices.map(s => s.name).join(' + ') || "Serviço";
                 const shop = barbershops.find(s => s.id === app.barbershopId);
                 const date = parseISO(app.date);
 
@@ -207,7 +208,8 @@ export default function ClientAppointments() {
             <h2 className="text-lg font-bold text-muted-foreground uppercase">Histórico</h2>
             <div className="space-y-2">
               {pastAppointments.map((app) => {
-                const serviceNames = (app.serviceNames?.length > 0 ? app.serviceNames : []).join(' + ') || "Serviço";
+                const appointmentServices = services.filter(s => app.serviceIds?.includes(s.id));
+                const serviceNames = appointmentServices.map(s => s.name).join(' + ') || "Serviço";
                 const shop = barbershops.find(s => s.id === app.barbershopId);
                 const date = parseISO(app.date);
 
