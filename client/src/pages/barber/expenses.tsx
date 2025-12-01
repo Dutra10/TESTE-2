@@ -31,7 +31,7 @@ export default function BarberExpenses() {
   const { expenses, addExpense, deleteExpense, currentUser, syncExpensesFromAPI } = useStore();
   const { toast } = useToast();
   const [isAddOpen, setIsAddOpen] = useState(false);
-  const [isCalendarOpen, setIsCalendarOpen] = useState(false);
+  const [showCalendar, setShowCalendar] = useState(false);
   const [calendarMonth, setCalendarMonth] = useState(new Date());
   
   const today = format(new Date(), 'yyyy-MM-dd');
@@ -58,7 +58,7 @@ export default function BarberExpenses() {
     return days;
   };
 
-  // Quando o dialog abre, atualizar a data para hoje
+  // Quando o dialog abre, atualizar a data para hoje e resetar calendário
   useEffect(() => {
     if (isAddOpen) {
       const todayStr = format(new Date(), 'yyyy-MM-dd');
@@ -66,6 +66,8 @@ export default function BarberExpenses() {
         ...prev,
         date: todayStr,
       }));
+      setShowCalendar(false);
+      setCalendarMonth(new Date());
     }
   }, [isAddOpen]);
 
@@ -189,81 +191,80 @@ export default function BarberExpenses() {
                   </div>
                   <div className="grid gap-2">
                     <Label>Data</Label>
-                    <Dialog open={isCalendarOpen} onOpenChange={setIsCalendarOpen}>
-                      <DialogTrigger asChild>
-                        <Button
-                          variant="outline"
-                          className="w-full justify-start text-left font-normal bg-white/5 border-white/10 hover:bg-white/10"
-                          data-testid="button-select-date"
-                        >
-                          <Calendar className="mr-2 h-4 w-4" />
-                          {newExpense.date ? format(new Date(newExpense.date + 'T00:00:00'), 'dd/MM/yyyy') : 'Selecionar data'}
-                        </Button>
-                      </DialogTrigger>
-                      <DialogContent className="bg-card border-white/10 text-white max-w-xs">
-                        <DialogHeader>
-                          <DialogTitle>Selecionar Data</DialogTitle>
-                        </DialogHeader>
-                        <div className="space-y-4">
-                          <div className="flex items-center justify-between">
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => setCalendarMonth(subMonths(calendarMonth, 1))}
-                            >
-                              <ChevronLeft className="h-4 w-4" />
-                            </Button>
-                            <h3 className="font-semibold">
-                              {format(calendarMonth, 'MMMM yyyy', { locale: ptBR })}
-                            </h3>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => setCalendarMonth(addMonths(calendarMonth, 1))}
-                            >
-                              <ChevronRight className="h-4 w-4" />
-                            </Button>
-                          </div>
-                          
-                          <div className="grid grid-cols-7 gap-2 text-center">
-                            {['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sab'].map(day => (
-                              <div key={day} className="text-xs font-medium text-white/50 p-1">
-                                {day}
-                              </div>
-                            ))}
-                            
-                            {generateCalendarDays(calendarMonth).map((day, idx) => {
-                              if (day === null) {
-                                return <div key={`empty-${idx}`} />;
-                              }
-                              const dateStr = format(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), day), 'yyyy-MM-dd');
-                              const isSelected = dateStr === newExpense.date;
-                              const isPastDate = new Date(dateStr) > new Date();
-                              
-                              return (
-                                <button
-                                  key={day}
-                                  onClick={() => {
-                                    setNewExpense({...newExpense, date: dateStr});
-                                    setIsCalendarOpen(false);
-                                  }}
-                                  disabled={isPastDate}
-                                  className={`p-1 rounded text-sm font-medium transition-colors ${
-                                    isSelected
-                                      ? 'bg-red-600 text-white'
-                                      : isPastDate
-                                      ? 'text-white/30 cursor-not-allowed'
-                                      : 'hover:bg-white/10 text-white'
-                                  }`}
-                                >
-                                  {day}
-                                </button>
-                              );
-                            })}
-                          </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="w-full justify-start text-left font-normal bg-white/5 border-white/10 hover:bg-white/10"
+                      onClick={() => setShowCalendar(!showCalendar)}
+                      data-testid="button-select-date"
+                    >
+                      <Calendar className="mr-2 h-4 w-4" />
+                      {newExpense.date ? format(new Date(newExpense.date + 'T00:00:00'), 'dd/MM/yyyy') : 'Selecionar data'}
+                    </Button>
+                    
+                    {showCalendar && (
+                      <div className="p-3 bg-white/5 border border-white/10 rounded-lg space-y-3">
+                        <div className="flex items-center justify-between">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setCalendarMonth(subMonths(calendarMonth, 1))}
+                          >
+                            <ChevronLeft className="h-4 w-4" />
+                          </Button>
+                          <h3 className="font-semibold text-sm">
+                            {format(calendarMonth, 'MMMM yyyy', { locale: ptBR })}
+                          </h3>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setCalendarMonth(addMonths(calendarMonth, 1))}
+                          >
+                            <ChevronRight className="h-4 w-4" />
+                          </Button>
                         </div>
-                      </DialogContent>
-                    </Dialog>
+                        
+                        <div className="grid grid-cols-7 gap-1 text-center">
+                          {['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sab'].map(day => (
+                            <div key={day} className="text-xs font-medium text-white/50 p-1">
+                              {day}
+                            </div>
+                          ))}
+                          
+                          {generateCalendarDays(calendarMonth).map((day, idx) => {
+                            if (day === null) {
+                              return <div key={`empty-${idx}`} />;
+                            }
+                            const dateStr = format(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), day), 'yyyy-MM-dd');
+                            const isSelected = dateStr === newExpense.date;
+                            const isPastDate = new Date(dateStr) > new Date();
+                            
+                            return (
+                              <button
+                                type="button"
+                                key={day}
+                                onClick={() => {
+                                  setNewExpense({...newExpense, date: dateStr});
+                                  setShowCalendar(false);
+                                }}
+                                disabled={isPastDate}
+                                className={`p-1 rounded text-xs font-medium transition-colors ${
+                                  isSelected
+                                    ? 'bg-red-600 text-white'
+                                    : isPastDate
+                                    ? 'text-white/30 cursor-not-allowed'
+                                    : 'hover:bg-white/10 text-white'
+                                }`}
+                              >
+                                {day}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
                 <DialogFooter>
