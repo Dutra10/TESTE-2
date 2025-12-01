@@ -14,6 +14,28 @@ export default function ClientAppointments() {
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
   const [clientAppointments, setClientAppointments] = useState<any[]>([]);
+  const [barbershopCache, setBarbershopCache] = useState<any>({});
+
+  // Fetch barbershop data from backend if not in store
+  const getBarbershopData = async (barbershopId: string) => {
+    if (barbershopCache[barbershopId]) {
+      return barbershopCache[barbershopId];
+    }
+    
+    try {
+      const res = await fetch(`/api/barbershops/${barbershopId}`);
+      if (res.ok) {
+        const data = await res.json();
+        if (data.barbershop) {
+          setBarbershopCache(prev => ({...prev, [barbershopId]: data.barbershop}));
+          return data.barbershop;
+        }
+      }
+    } catch (err) {
+      console.error("Error fetching barbershop:", err);
+    }
+    return null;
+  };
 
   // Sync appointments from API
   const syncAppointments = async () => {
@@ -27,6 +49,12 @@ export default function ClientAppointments() {
           .filter((a: any) => a.clientId === currentUser?.id)
           .sort((a: any, b: any) => new Date(b.date).getTime() - new Date(a.date).getTime());
         setClientAppointments(filtered);
+
+        // Pre-load barbershop data for all appointments
+        const barbershopIds = [...new Set(filtered.map((a: any) => a.barbershopId))];
+        for (const id of barbershopIds) {
+          await getBarbershopData(id);
+        }
       }
     } catch (err) {
       console.error("Error syncing appointments:", err);
@@ -132,7 +160,7 @@ export default function ClientAppointments() {
               {upcomingAppointments.map((app) => {
                 const appointmentServices = services.filter(s => app.serviceIds?.includes(s.id));
                 const serviceNames = appointmentServices.map(s => s.name).join(' + ') || "Serviço";
-                const shop = barbershops.find(s => s.id === app.barbershopId);
+                const shop = barbershopCache[app.barbershopId] || barbershops.find(s => s.id === app.barbershopId);
                 const date = parseISO(app.date);
 
                 return (
@@ -210,7 +238,7 @@ export default function ClientAppointments() {
               {pastAppointments.map((app) => {
                 const appointmentServices = services.filter(s => app.serviceIds?.includes(s.id));
                 const serviceNames = appointmentServices.map(s => s.name).join(' + ') || "Serviço";
-                const shop = barbershops.find(s => s.id === app.barbershopId);
+                const shop = barbershopCache[app.barbershopId] || barbershops.find(s => s.id === app.barbershopId);
                 const date = parseISO(app.date);
 
                 return (
