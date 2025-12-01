@@ -54,7 +54,7 @@ export default function BarberExpenses() {
     return () => clearInterval(interval);
   }, [currentUser?.barbershopId, syncExpensesFromAPI]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newExpense.name || !newExpense.amount) return;
 
@@ -67,6 +67,14 @@ export default function BarberExpenses() {
 
     setIsAddOpen(false);
     setNewExpense({ name: '', amount: '', category: '', date: new Date().toISOString().split('T')[0] });
+    
+    // Sincronizar imediatamente após adicionar
+    setTimeout(() => {
+      if (currentUser?.barbershopId) {
+        syncExpensesFromAPI(currentUser.barbershopId);
+      }
+    }, 300);
+    
     toast({
       title: "Despesa registrada",
       description: "O valor foi deduzido do cálculo de lucro.",

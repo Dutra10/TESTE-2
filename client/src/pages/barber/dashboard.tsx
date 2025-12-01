@@ -26,7 +26,7 @@ export default function BarberDashboard() {
   const [dateEnd, setDateEnd] = useState(format(endOfMonth(new Date()), 'yyyy-MM-dd'));
   const [isFiltered, setIsFiltered] = useState(false);
 
-  // Sync expenses from API on mount and auto-refresh every 5 seconds
+  // Sync expenses from API on mount and auto-refresh every 3 seconds
   useEffect(() => {
     if (currentUser?.barbershopId) {
       syncExpensesFromAPI(currentUser.barbershopId);
@@ -36,10 +36,10 @@ export default function BarberDashboard() {
       if (currentUser?.barbershopId) {
         syncExpensesFromAPI(currentUser.barbershopId);
       }
-    }, 5000);
+    }, 3000);
     
     return () => clearInterval(interval);
-  }, [currentUser?.barbershopId, syncExpensesFromAPI]);
+  }, [currentUser?.barbershopId, syncExpensesFromAPI, expenses]);
 
   // --- Stats Calculation ---
   const today = new Date();
@@ -59,7 +59,7 @@ export default function BarberDashboard() {
 
   const monthlyRevenue = monthlyAppointments.reduce((sum, app) => sum + app.price, 0);
   
-  const monthlyExpenses = expenses.filter(e => {
+  const monthlyExpenses = (expenses || []).filter(e => {
     const date = parseISO(e.date);
     return date >= currentMonthStart && date <= currentMonthEnd;
   }).reduce((sum, e) => sum + e.amount, 0);
