@@ -1,7 +1,10 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useStore } from "@/lib/store";
 import BarberLayout from "@/components/layout/BarberLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { 
   BarChart, 
   Bar, 
@@ -19,6 +22,9 @@ import { DollarSign, Users, CalendarCheck, TrendingUp, Wallet } from "lucide-rea
 
 export default function BarberDashboard() {
   const { appointments, expenses, services, getClientNameById, currentUser, syncExpensesFromAPI } = useStore();
+  const [dateStart, setDateStart] = useState(format(startOfMonth(new Date()), 'yyyy-MM-dd'));
+  const [dateEnd, setDateEnd] = useState(format(endOfMonth(new Date()), 'yyyy-MM-dd'));
+  const [isFiltered, setIsFiltered] = useState(false);
 
   // Sync expenses from API on mount and auto-refresh every 5 seconds
   useEffect(() => {
@@ -37,8 +43,14 @@ export default function BarberDashboard() {
 
   // --- Stats Calculation ---
   const today = new Date();
-  const currentMonthStart = startOfMonth(today);
-  const currentMonthEnd = endOfMonth(today);
+  let currentMonthStart = startOfMonth(today);
+  let currentMonthEnd = endOfMonth(today);
+  
+  // Use filtered dates if user applied filter
+  if (isFiltered) {
+    currentMonthStart = parseISO(dateStart);
+    currentMonthEnd = parseISO(dateEnd);
+  }
 
   const monthlyAppointments = appointments.filter(a => {
     const date = parseISO(a.date);
@@ -83,6 +95,61 @@ export default function BarberDashboard() {
           <h2 className="text-3xl font-bold tracking-tight text-white font-heading uppercase">Dashboard</h2>
           <p className="text-muted-foreground">Visão geral do desempenho da sua barbearia este mês.</p>
         </div>
+
+        {/* Filter by Period */}
+        <Card className="bg-card/50 border-white/5">
+          <CardHeader>
+            <CardTitle>Filtrar por Período</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid gap-2">
+                <Label htmlFor="date-start">Data Início</Label>
+                <Input
+                  id="date-start"
+                  type="date"
+                  value={dateStart}
+                  onChange={(e) => setDateStart(e.target.value)}
+                  className="bg-white/5 border-white/10"
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="date-end">Data Fim</Label>
+                <Input
+                  id="date-end"
+                  type="date"
+                  value={dateEnd}
+                  onChange={(e) => setDateEnd(e.target.value)}
+                  className="bg-white/5 border-white/10"
+                />
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <Button 
+                onClick={() => setIsFiltered(true)}
+                className="bg-primary text-primary-foreground hover:bg-primary/90"
+              >
+                Filtrar
+              </Button>
+              <Button 
+                onClick={() => {
+                  setIsFiltered(false);
+                  setDateStart(format(startOfMonth(new Date()), 'yyyy-MM-dd'));
+                  setDateEnd(format(endOfMonth(new Date()), 'yyyy-MM-dd'));
+                }}
+                variant="outline"
+                className="border-white/10"
+              >
+                Limpar
+              </Button>
+            </div>
+            {isFiltered && (
+              <p className="text-sm text-primary">
+                Período filtrado: {format(parseISO(dateStart), 'dd/MM/yyyy')} a {format(parseISO(dateEnd), 'dd/MM/yyyy')}
+              </p>
+            )}
+          </CardContent>
+        </Card>
 
         {/* KPI Cards */}
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
