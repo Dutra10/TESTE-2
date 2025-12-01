@@ -537,10 +537,17 @@ export const useStore = create<AppState>()(
         const { currentUser } = get();
         if (!currentUser?.barbershopId) return;
 
+        // Garantir que a data é YYYY-MM-DD (sem timezone)
+        let dateStr = String(exp.date);
+        if (dateStr.includes('T')) {
+          dateStr = dateStr.split('T')[0]; // ISO format -> YYYY-MM-DD
+        }
+
         const newExp: Expense = {
           ...exp,
           id: Math.random().toString(36).substr(2, 9),
           barbershopId: currentUser.barbershopId,
+          date: dateStr,
         };
         
         // Update local state first
@@ -555,7 +562,7 @@ export const useStore = create<AppState>()(
             name: exp.name,
             amount: exp.amount,
             category: exp.category,
-            date: exp.date,
+            date: dateStr,
             notes: exp.notes,
           })
         })

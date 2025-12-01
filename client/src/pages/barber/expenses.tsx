@@ -73,15 +73,12 @@ export default function BarberExpenses() {
     e.preventDefault();
     if (!newExpense.name || !newExpense.amount) return;
 
-    // Converter data corretamente sem timezone issues
-    // Input format: YYYY-MM-DD -> ISO: YYYY-MM-DDTHH:mm:ss.sssZ
-    const dateStr = `${newExpense.date}T00:00:00.000Z`;
-
+    // Armazenar apenas a data sem conversão de timezone
     addExpense({
       name: newExpense.name,
       amount: parseFloat(newExpense.amount),
       category: newExpense.category || 'Geral',
-      date: dateStr,
+      date: newExpense.date, // YYYY-MM-DD
     });
 
     setIsAddOpen(false);
@@ -109,7 +106,10 @@ export default function BarberExpenses() {
 
   // Filtrar despesas por período
   const filteredExpenses = expenses.filter(e => {
-    const expenseDate = e.date.split('T')[0]; // formato YYYY-MM-DD
+    // Extrair apenas a data (sem hora)
+    const expenseDate = typeof e.date === 'string' 
+      ? e.date.includes('T') ? e.date.split('T')[0] : e.date
+      : format(parseISO(e.date), 'yyyy-MM-dd');
     if (filterStart && expenseDate < filterStart) return false;
     if (filterEnd && expenseDate > filterEnd) return false;
     return true;
@@ -260,7 +260,11 @@ export default function BarberExpenses() {
               <TableBody>
                 {filteredExpenses.map((expense) => (
                   <TableRow key={expense.id} className="border-white/5 hover:bg-white/5">
-                    <TableCell>{format(parseISO(expense.date), 'dd/MM/yyyy')}</TableCell>
+                    <TableCell>
+                      {typeof expense.date === 'string' && !expense.date.includes('T')
+                        ? format(parseISO(expense.date + 'T00:00:00Z'), 'dd/MM/yyyy', { locale: ptBR })
+                        : format(parseISO(expense.date), 'dd/MM/yyyy', { locale: ptBR })}
+                    </TableCell>
                     <TableCell className="font-medium text-white">{expense.name}</TableCell>
                     <TableCell><Badge variant="secondary" className="bg-white/10 text-white/70">{expense.category}</Badge></TableCell>
                     <TableCell className="text-red-400 font-bold">- R$ {expense.amount.toFixed(2)}</TableCell>
