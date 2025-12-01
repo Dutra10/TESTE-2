@@ -22,10 +22,7 @@ import {
   DialogTitle, 
   DialogTrigger 
 } from "@/components/ui/dialog";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { DayPicker } from "react-day-picker";
-import "react-day-picker/dist/style.css";
-import { Plus, Trash2, Calendar } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { useToast } from "@/hooks/use-toast";
@@ -35,9 +32,9 @@ export default function BarberExpenses() {
   const { toast } = useToast();
   const [isAddOpen, setIsAddOpen] = useState(false);
   
-  const today = new Date();
-  const [filterStart, setFilterStart] = useState<Date>(today);
-  const [filterEnd, setFilterEnd] = useState<Date>(today);
+  const today = format(new Date(), 'yyyy-MM-dd');
+  const [filterStart, setFilterStart] = useState(today);
+  const [filterEnd, setFilterEnd] = useState(today);
 
   const [newExpense, setNewExpense] = useState({
     name: '',
@@ -106,14 +103,9 @@ export default function BarberExpenses() {
 
   // Filtrar despesas por período
   const filteredExpenses = expenses.filter(e => {
-    const expenseDate = parseISO(e.date);
-    
-    // Comparar apenas as datas (sem a hora)
-    const startDate = new Date(filterStart.getFullYear(), filterStart.getMonth(), filterStart.getDate());
-    const endDate = new Date(filterEnd.getFullYear(), filterEnd.getMonth(), filterEnd.getDate());
-    const expenseDateOnly = new Date(expenseDate.getFullYear(), expenseDate.getMonth(), expenseDate.getDate());
-    
-    if (expenseDateOnly < startDate || expenseDateOnly > endDate) return false;
+    const expenseDate = e.date.split('T')[0]; // formato YYYY-MM-DD
+    if (filterStart && expenseDate < filterStart) return false;
+    if (filterEnd && expenseDate > filterEnd) return false;
     return true;
   });
 
@@ -204,48 +196,30 @@ export default function BarberExpenses() {
           </Card>
         </div>
 
-        {/* Filtro de Período com Calendário */}
+        {/* Filtro de Período */}
         <Card className="bg-card/50 border-white/5">
           <CardContent className="pt-6">
             <div className="flex gap-4 items-center flex-wrap">
               <div className="flex items-center gap-2">
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button variant="outline" className="border-white/10 gap-2 bg-white/5">
-                      <Calendar className="h-4 w-4" />
-                      {format(filterStart, 'dd.MM.yyyy')}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0 bg-card border-white/10">
-                    <DayPicker
-                      mode="single"
-                      selected={filterStart}
-                      onSelect={(date) => date && setFilterStart(date)}
-                      locale={ptBR}
-                      className="text-white"
-                    />
-                  </PopoverContent>
-                </Popover>
+                <div className="grid gap-1">
+                  <Label className="text-xs">De</Label>
+                  <Input
+                    type="date"
+                    value={filterStart}
+                    onChange={(e) => setFilterStart(e.target.value)}
+                    className="bg-white/5 border-white/10 w-40"
+                  />
+                </div>
                 
-                <span className="text-muted-foreground">a</span>
-                
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button variant="outline" className="border-white/10 gap-2 bg-white/5">
-                      <Calendar className="h-4 w-4" />
-                      {format(filterEnd, 'dd.MM.yyyy')}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0 bg-card border-white/10">
-                    <DayPicker
-                      mode="single"
-                      selected={filterEnd}
-                      onSelect={(date) => date && setFilterEnd(date)}
-                      locale={ptBR}
-                      className="text-white"
-                    />
-                  </PopoverContent>
-                </Popover>
+                <div className="grid gap-1">
+                  <Label className="text-xs">Até</Label>
+                  <Input
+                    type="date"
+                    value={filterEnd}
+                    onChange={(e) => setFilterEnd(e.target.value)}
+                    className="bg-white/5 border-white/10 w-40"
+                  />
+                </div>
                 
                 <Button 
                   onClick={() => {
@@ -253,7 +227,7 @@ export default function BarberExpenses() {
                     setFilterEnd(today);
                   }}
                   variant="outline"
-                  className="border-white/10"
+                  className="border-white/10 mt-5"
                 >
                   Hoje
                 </Button>
