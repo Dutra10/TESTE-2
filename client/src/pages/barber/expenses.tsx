@@ -206,7 +206,7 @@ export default function BarberExpenses() {
                     </Button>
                     
                     {showCalendar && (
-                      <div className="mt-3 p-4 bg-black/40 border border-white/10 rounded-lg space-y-4 w-80">
+                      <div className="absolute top-full left-0 mt-2 p-3 bg-card border border-white/10 rounded-lg z-50 space-y-3 w-80">
                         <div className="flex items-center justify-between px-2">
                           <Button
                             type="button"
@@ -312,7 +312,7 @@ export default function BarberExpenses() {
                     {format(new Date(filterStart + 'T00:00:00'), 'dd/MM/yyyy')}
                   </Button>
                   {showFilterStartCal && (
-                    <div className="absolute top-full left-0 mt-2 p-4 bg-black/40 border border-white/10 rounded-lg z-50 space-y-4 w-80">
+                    <div className="absolute top-full left-0 mt-2 p-3 bg-card border border-white/10 rounded-lg z-50 space-y-3 w-80">
                       <div className="flex items-center justify-between px-2">
                         <Button
                           type="button"
@@ -383,7 +383,7 @@ export default function BarberExpenses() {
                     {format(new Date(filterEnd + 'T00:00:00'), 'dd/MM/yyyy')}
                   </Button>
                   {showFilterEndCal && (
-                    <div className="absolute top-full left-0 mt-2 p-4 bg-black/40 border border-white/10 rounded-lg z-50 space-y-4 w-80">
+                    <div className="absolute top-full left-0 mt-2 p-3 bg-card border border-white/10 rounded-lg z-50 space-y-3 w-80">
                       <div className="flex items-center justify-between px-2">
                         <Button
                           type="button"
