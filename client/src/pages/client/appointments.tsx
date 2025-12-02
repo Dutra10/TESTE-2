@@ -16,18 +16,17 @@ export default function ClientAppointments() {
   const [clientAppointments, setClientAppointments] = useState<any[]>([]);
   const [barbershopCache, setBarbershopCache] = useState<any>({});
 
-  // Fetch barbershop data from backend if not in store
+  // Fetch barbershop data from backend - ALWAYS fresh, no cache
   const getBarbershopData = async (barbershopId: string) => {
-    if (barbershopCache[barbershopId]) {
-      return barbershopCache[barbershopId];
-    }
-    
     try {
-      const res = await fetch(`/api/barbershops/${barbershopId}`);
+      // Always fetch fresh data - no cache, always bypass
+      const res = await fetch(`/api/barbershops/${barbershopId}`, {
+        headers: { 'Cache-Control': 'no-cache, no-store, must-revalidate', 'Pragma': 'no-cache' }
+      });
       if (res.ok) {
         const data = await res.json();
         if (data.barbershop) {
-          setBarbershopCache(prev => ({...prev, [barbershopId]: data.barbershop}));
+          setBarbershopCache((prev: any) => ({...prev, [barbershopId]: data.barbershop}));
           return data.barbershop;
         }
       }
@@ -41,8 +40,13 @@ export default function ClientAppointments() {
   const syncAppointments = async () => {
     setLoading(true);
     try {
+      // Clear barbershop cache on every sync to ensure fresh data
+      setBarbershopCache({});
+
       // Fetch all appointments and filter client ones
-      const allRes = await fetch('/api/appointments?barbershopId=*');
+      const allRes = await fetch('/api/appointments?barbershopId=*', {
+        headers: { 'Cache-Control': 'no-cache, no-store, must-revalidate', 'Pragma': 'no-cache' }
+      });
       if (allRes.ok) {
         const data = await allRes.json();
         const filtered = (data.appointments || [])
@@ -50,8 +54,8 @@ export default function ClientAppointments() {
           .sort((a: any, b: any) => new Date(b.date).getTime() - new Date(a.date).getTime());
         setClientAppointments(filtered);
 
-        // Pre-load barbershop data for all appointments
-        const barbershopIds = [...new Set(filtered.map((a: any) => a.barbershopId))];
+        // Pre-load barbershop data for all appointments - always fresh
+        const barbershopIds = Array.from(new Set(filtered.map((a: any) => a.barbershopId)));
         for (const id of barbershopIds) {
           await getBarbershopData(id);
         }

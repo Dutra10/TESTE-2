@@ -174,6 +174,10 @@ export async function registerRoutes(
         return res.status(404).json({ error: "Barbershop not found" });
       }
       
+      // CRITICAL: Always return fresh data, never cache
+      res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.set('Pragma', 'no-cache');
+      res.set('Expires', '0');
       res.json({ barbershop: shop });
     } catch (err) {
       res.status(500).json({ error: "Failed to fetch barbershop" });
