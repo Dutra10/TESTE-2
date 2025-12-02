@@ -163,14 +163,24 @@ export async function registerRoutes(
     }
   });
 
-  // GET /api/barbershops/:slug - Get barbershop by slug
-  app.get("/api/barbershops/:slug", async (req, res) => {
+  // GET /api/barbershops/:idOrSlug - Get barbershop by ID or slug
+  app.get("/api/barbershops/:idOrSlug", async (req, res) => {
     try {
-      const { slug } = req.params;
-      const shop = await storage.getBarbershopBySlug(slug);
+      const { idOrSlug } = req.params;
+      let shop = null;
+      
+      // Try by ID first (if looks like UUID)
+      if (idOrSlug.includes('-')) {
+        shop = await storage.getBarbershop(idOrSlug);
+      }
+      
+      // Fall back to slug if not found
+      if (!shop) {
+        shop = await storage.getBarbershopBySlug(idOrSlug);
+      }
       
       if (!shop) {
-        console.error(`❌ Barbershop with slug ${slug} not found`);
+        console.error(`❌ Barbershop ${idOrSlug} not found`);
         return res.status(404).json({ error: "Barbershop not found" });
       }
       
