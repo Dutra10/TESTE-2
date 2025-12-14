@@ -69,8 +69,8 @@ export async function registerRoutes(
         return res.status(400).json({ error: "Todos os campos são obrigatórios" });
       }
       
-      if (password.length < 4) {
-        return res.status(400).json({ error: "Senha deve ter pelo menos 4 caracteres" });
+      if (password.length < 1) {
+        return res.status(400).json({ error: "Senha é obrigatória" });
       }
       
       // Check if email already exists
