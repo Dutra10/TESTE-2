@@ -453,6 +453,18 @@ export async function registerRoutes(
     }
   });
 
+  // GET /api/collaborators/:collaboratorId/services - Get services for collaborator
+  app.get("/api/collaborators/:collaboratorId/services", async (req, res) => {
+    try {
+      const { collaboratorId } = req.params;
+      const services = await storage.getServicesByCollaborator(collaboratorId);
+      console.log(`📋 Fetching ${services.length} services for collaborator ${collaboratorId}`);
+      res.json({ services });
+    } catch (err) {
+      res.status(500).json({ error: "Failed to fetch collaborator services" });
+    }
+  });
+
   // GET /api/barbershops/:slug/collaborators - Public endpoint to get all collaborators
   app.get("/api/barbershops/:slug/collaborators", async (req, res) => {
     try {

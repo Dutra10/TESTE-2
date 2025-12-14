@@ -15,6 +15,7 @@ export interface IStorage {
   createBarbershop(shop: InsertBarbershop): Promise<Barbershop>;
   updateBarbershop(id: string, shop: Partial<InsertBarbershop>): Promise<Barbershop | undefined>;
   getServicesByBarbershop(barbershopId: string): Promise<Service[]>;
+  getServicesByCollaborator(collaboratorId: string): Promise<Service[]>;
   createService(service: InsertService): Promise<Service>;
   updateService(id: string, service: Partial<InsertService>): Promise<Service | undefined>;
   deleteService(id: string): Promise<boolean>;
@@ -118,9 +119,15 @@ export class DatabaseStorage implements IStorage {
     return allServices.filter(s => s.active === true);
   }
 
+  async getServicesByCollaborator(collaboratorId: string): Promise<Service[]> {
+    const allServices = await db.select().from(services).where(eq(services.collaboratorId, collaboratorId));
+    return allServices.filter(s => s.active === true);
+  }
+
   async createService(service: InsertService): Promise<Service> {
     const [newService] = await db.insert(services).values({
       barbershopId: service.barbershopId,
+      collaboratorId: service.collaboratorId || null,
       name: service.name,
       price: service.price ?? 0,
       durationMinutes: service.durationMinutes ?? 30,

@@ -40,6 +40,7 @@ export const barbershops = pgTable("barbershops", {
 export const services = pgTable("services", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   barbershopId: varchar("barbershop_id").notNull(),
+  collaboratorId: varchar("collaborator_id"),
   name: text("name").notNull(),
   price: json("price").default(0),
   durationMinutes: json("duration_minutes").default(30),
@@ -82,6 +83,7 @@ export const insertBarbershopSchema = createInsertSchema(barbershops).pick({
 
 export const insertServiceSchema = createInsertSchema(services).pick({
   barbershopId: true,
+  collaboratorId: true,
   name: true,
   price: true,
   durationMinutes: true,

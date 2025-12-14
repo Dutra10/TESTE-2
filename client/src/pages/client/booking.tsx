@@ -55,7 +55,7 @@ export default function BookingPage() {
     return [];
   };
 
-  // Function to load services from backend
+  // Function to load services from backend (all barbershop services)
   const loadServices = async (slug: string) => {
     try {
       const servicesRes = await fetch(`/barbershop/${slug}/services`);
@@ -66,6 +66,20 @@ export default function BookingPage() {
       }
     } catch (err) {
       console.error("Error loading services:", err);
+    }
+  };
+
+  // Function to load services by collaborator
+  const loadCollaboratorServices = async (collaboratorId: string) => {
+    try {
+      const servicesRes = await fetch(`/api/collaborators/${collaboratorId}/services`);
+      if (servicesRes.ok) {
+        const servicesData = await servicesRes.json();
+        setShopServices(servicesData.services || []);
+        console.log("✅ Serviços do colaborador carregados:", servicesData.services?.length || 0);
+      }
+    } catch (err) {
+      console.error("Error loading collaborator services:", err);
     }
   };
 
@@ -471,6 +485,8 @@ export default function BookingPage() {
                       className="cursor-pointer transition-all hover:border-primary hover:bg-primary/5 border-white/10"
                       onClick={() => {
                         setCollaborator(collab);
+                        setSelectedServices([]); // Clear previous selections
+                        loadCollaboratorServices(collab.id); // Load services for this collaborator
                         setStep(0);
                       }}
                       data-testid={`card-collaborator-${collab.id}`}
