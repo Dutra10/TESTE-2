@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
-import { Users, Plus, Trash2, Edit, Phone, Mail, Percent, Link, Copy } from "lucide-react";
+import { Users, Plus, Trash2, Edit, Phone, Mail, Percent, Link, Copy, Eye, DollarSign, TrendingUp, ArrowRightLeft } from "lucide-react";
 
 interface Collaborator {
   id: string;
@@ -20,13 +20,23 @@ interface Collaborator {
   active: boolean;
 }
 
+interface RevenueData {
+  revenue: number;
+  commission: number;
+  toTransfer: number;
+  appointmentsCount: number;
+}
+
 export default function BarberCollaborators() {
-  const { currentUser } = useStore();
+  const { currentUser, appointments } = useStore();
   const { toast } = useToast();
   const [collaborators, setCollaborators] = useState<Collaborator[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingCollaborator, setEditingCollaborator] = useState<Collaborator | null>(null);
+  const [revenueDialogOpen, setRevenueDialogOpen] = useState(false);
+  const [selectedCollaborator, setSelectedCollaborator] = useState<Collaborator | null>(null);
+  const [revenueData, setRevenueData] = useState<RevenueData | null>(null);
   
   const [formData, setFormData] = useState({
     name: "",
@@ -178,6 +188,26 @@ export default function BarberCollaborators() {
     setDialogOpen(true);
   };
 
+  const handleViewRevenue = (collaborator: Collaborator) => {
+    const collabAppointments = appointments.filter(
+      a => a.collaboratorId === collaborator.id && a.status === 'completed'
+    );
+    
+    const revenue = collabAppointments.reduce((sum, a) => sum + a.price, 0);
+    const commissionPercent = collaborator.commissionPercent || 50;
+    const commission = revenue * (commissionPercent / 100);
+    const toTransfer = revenue - commission;
+    
+    setRevenueData({
+      revenue,
+      commission,
+      toTransfer,
+      appointmentsCount: collabAppointments.length
+    });
+    setSelectedCollaborator(collaborator);
+    setRevenueDialogOpen(true);
+  };
+
   return (
     <BarberLayout>
       <div className="space-y-8">
@@ -326,6 +356,16 @@ export default function BarberCollaborators() {
                       <Button
                         variant="ghost"
                         size="icon"
+                        onClick={() => handleViewRevenue(collaborator)}
+                        className="text-primary hover:text-primary"
+                        title="Ver faturamento"
+                        data-testid={`button-view-revenue-${collaborator.id}`}
+                      >
+                        <Eye className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
                         onClick={() => handleEdit(collaborator)}
                         data-testid={`button-edit-collaborator-${collaborator.id}`}
                       >
@@ -382,6 +422,59 @@ export default function BarberCollaborators() {
             ))}
           </div>
         )}
+
+        {/* Revenue Dialog */}
+        <Dialog open={revenueDialogOpen} onOpenChange={setRevenueDialogOpen}>
+          <DialogContent className="sm:max-w-[400px]">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <Eye className="h-5 w-5 text-primary" />
+                Faturamento de {selectedCollaborator?.name}
+              </DialogTitle>
+            </DialogHeader>
+            {revenueData && (
+              <div className="space-y-4">
+                <div className="grid gap-3">
+                  <div className="flex items-center justify-between p-3 bg-green-500/10 rounded-lg border border-green-500/20">
+                    <div className="flex items-center gap-2">
+                      <DollarSign className="h-5 w-5 text-green-500" />
+                      <span className="text-sm text-muted-foreground">Faturamento Total</span>
+                    </div>
+                    <span className="text-lg font-bold text-green-500" data-testid="text-total-revenue">
+                      R$ {revenueData.revenue.toFixed(2)}
+                    </span>
+                  </div>
+                  
+                  <div className="flex items-center justify-between p-3 bg-primary/10 rounded-lg border border-primary/20">
+                    <div className="flex items-center gap-2">
+                      <TrendingUp className="h-5 w-5 text-primary" />
+                      <span className="text-sm text-muted-foreground">
+                        Comissão ({selectedCollaborator?.commissionPercent}%)
+                      </span>
+                    </div>
+                    <span className="text-lg font-bold text-primary" data-testid="text-commission">
+                      R$ {revenueData.commission.toFixed(2)}
+                    </span>
+                  </div>
+                  
+                  <div className="flex items-center justify-between p-3 bg-blue-500/10 rounded-lg border border-blue-500/20">
+                    <div className="flex items-center gap-2">
+                      <ArrowRightLeft className="h-5 w-5 text-blue-500" />
+                      <span className="text-sm text-muted-foreground">Repasse ao Dono</span>
+                    </div>
+                    <span className="text-lg font-bold text-blue-500" data-testid="text-transfer">
+                      R$ {revenueData.toTransfer.toFixed(2)}
+                    </span>
+                  </div>
+                </div>
+                
+                <div className="text-center text-sm text-muted-foreground pt-2 border-t border-white/10">
+                  Total de {revenueData.appointmentsCount} atendimentos concluídos
+                </div>
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
       </div>
     </BarberLayout>
   );
