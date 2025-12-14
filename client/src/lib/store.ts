@@ -160,91 +160,32 @@ export const useStore = create<AppState>()(
       registeredAccounts: [],
 
       registerAccount: async (account) => {
-        const { registeredAccounts, barbershops } = get();
-        if (registeredAccounts.some(a => a.email === account.email)) {
-          return { success: false }; // Email already exists
-        }
-
-        let barbershopId = undefined;
-        let barbershopSlug = undefined;
-        
-        // If registering a barber, create an empty barbershop for them
-        if (account.role === 'barber') {
-          const newBarbershopId = 'shop-' + Math.random().toString(36).substr(2, 9);
-          // Generate slug: lowercase, remove special chars, replace spaces with hyphens
-          const slugName = (account.shopName || 'barbearia')
-            .toLowerCase()
-            .trim()
-            .replace(/[^\w\s-]/g, '') // Remove special characters
-            .replace(/\s+/g, '-') // Replace spaces with hyphens
-            .replace(/-+/g, '-'); // Replace multiple hyphens with single hyphen
+        try {
+          const res = await fetch('/api/auth/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              email: account.email,
+              password: account.password,
+              name: account.name,
+              shopName: account.shopName || 'Minha Barbearia',
+            })
+          });
           
-          const newBarbershop: Barbershop = {
-            id: newBarbershopId,
-            name: account.shopName || 'Minha Barbearia',
-            slug: slugName,
-            ownerId: 'barber-' + Math.random().toString(36).substr(2, 9),
-            phone: '',
-            address: '',
-            description: '',
-          };
-          
-          barbershopSlug = slugName;
-          
-          // Add to local store
-          set((state) => ({
-            barbershops: [...state.barbershops, newBarbershop]
-          }));
-          
-          // CRITICAL: Sync to backend API and AWAIT completion
-          try {
-            const res = await fetch('/api/barbershops', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                name: newBarbershop.name,
-                slug: newBarbershop.slug,
-                ownerId: newBarbershop.ownerId,
-                phone: newBarbershop.phone,
-                address: newBarbershop.address,
-                description: newBarbershop.description,
-              })
-            });
-            
-            if (!res.ok) {
-              console.error('❌ Failed to sync barbershop to backend:', res.status, res.statusText);
-              barbershopId = newBarbershopId;
-            } else {
-              const data = await res.json();
-              const backendBarbershop = data.barbershop;
-              
-              // Update the store with the backend ID
-              set((state) => ({
-                barbershops: state.barbershops.map(s => 
-                  s.id === newBarbershopId ? { ...s, id: backendBarbershop.id } : s
-                ),
-                registeredAccounts: state.registeredAccounts.map(acc =>
-                  acc.barbershopId === newBarbershopId ? { ...acc, barbershopId: backendBarbershop.id } : acc
-                ),
-                currentUser: state.currentUser?.barbershopId === newBarbershopId 
-                  ? { ...state.currentUser, barbershopId: backendBarbershop.id }
-                  : state.currentUser
-              }));
-              
-              barbershopId = backendBarbershop.id;
-              console.log('✅ Barbershop synced to backend with ID:', backendBarbershop.id);
-            }
-          } catch (err) {
-            console.error('❌ Error syncing barbershop to backend:', err);
-            barbershopId = newBarbershopId;
+          if (!res.ok) {
+            const error = await res.json();
+            console.error('❌ Register error:', error.error);
+            return { success: false };
           }
+          
+          const data = await res.json();
+          console.log('✅ Account registered:', data.user.email, 'Shop:', data.barbershop.name);
+          
+          return { success: true, barbershopSlug: data.barbershop.slug };
+        } catch (err) {
+          console.error('❌ Error registering account:', err);
+          return { success: false };
         }
-
-        const accountWithShop = { ...account, barbershopId };
-        set((state) => ({
-          registeredAccounts: [...state.registeredAccounts, accountWithShop]
-        }));
-        return { success: true, barbershopSlug };
       },
 
       login: async (email, password) => {
