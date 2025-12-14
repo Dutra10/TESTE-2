@@ -34,6 +34,7 @@ export const barbershops = pgTable("barbershops", {
   address: text("address").default(""),
   description: text("description").default(""),
   workingHours: json("working_hours").default({}),
+  autoAcceptBookings: boolean("auto_accept_bookings").default(false),
 });
 
 export const services = pgTable("services", {
@@ -75,6 +76,7 @@ export const insertBarbershopSchema = createInsertSchema(barbershops).pick({
   address: true,
   description: true,
   workingHours: true,
+  autoAcceptBookings: true,
 });
 
 export const insertServiceSchema = createInsertSchema(services).pick({

@@ -210,18 +210,22 @@ export async function registerRoutes(
         return res.status(400).json({ error: "barbershopId, clientId and date required" });
       }
       
+      // Check if barbershop has auto-accept enabled
+      const barbershop = await storage.getBarbershop(barbershopId);
+      const initialStatus = barbershop?.autoAcceptBookings ? "confirmed" : "pending";
+      
       const appointment = await storage.createAppointment({
         barbershopId,
         clientId,
         clientName: clientName || "",
         serviceIds: serviceIds || [],
         date,
-        status: "pending",
+        status: initialStatus,
         price: price || 0,
         notes: notes || ""
       });
       
-      console.log("📝 New appointment created:", appointment.id, "for barbershop:", appointment.barbershopId);
+      console.log("📝 New appointment created:", appointment.id, "status:", initialStatus, "(autoAccept:", barbershop?.autoAcceptBookings, ")");
       
       res.json({ success: true, appointment });
     } catch (err) {
@@ -369,7 +373,7 @@ export async function registerRoutes(
   app.put("/api/barbershops/:id", async (req, res) => {
     try {
       const { id } = req.params;
-      const { name, phone, address, description, slug, workingHours } = req.body;
+      const { name, phone, address, description, slug, workingHours, autoAcceptBookings } = req.body;
       
       const shop = await storage.updateBarbershop(id, {
         name,
@@ -377,14 +381,15 @@ export async function registerRoutes(
         address,
         description,
         slug,
-        workingHours
+        workingHours,
+        autoAcceptBookings
       });
       
       if (!shop) {
         return res.status(404).json({ error: "Barbershop not found" });
       }
       
-      console.log(`✅ Barbershop ${id} updated with workingHours:`, workingHours?.slotDuration);
+      console.log(`✅ Barbershop ${id} updated, autoAcceptBookings:`, autoAcceptBookings);
       res.json({ success: true, barbershop: shop });
     } catch (err) {
       res.status(500).json({ error: "Failed to update barbershop" });
