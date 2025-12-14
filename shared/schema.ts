@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, json, integer } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, json, integer, boolean } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -17,7 +17,7 @@ export const collaborators = pgTable("collaborators", {
   phone: text("phone").default(""),
   email: text("email").default(""),
   commissionPercent: integer("commission_percent").default(50),
-  active: json("active").default(true),
+  active: boolean("active").default(true),
 });
 
 export const barbershops = pgTable("barbershops", {
