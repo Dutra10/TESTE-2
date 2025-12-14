@@ -6,7 +6,9 @@ import bcrypt from "bcryptjs";
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
+  getUserByEmail(email: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+  updateUser(id: string, user: Partial<InsertUser>): Promise<User | undefined>;
   getBarbershop(id: string): Promise<Barbershop | undefined>;
   getBarbershopBySlug(slug: string): Promise<Barbershop | undefined>;
   getAllBarbershops(): Promise<Barbershop[]>;
@@ -39,9 +41,30 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
 
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const [user] = await db.insert(users).values(insertUser).returning();
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.email, email));
     return user;
+  }
+
+  async createUser(insertUser: InsertUser): Promise<User> {
+    const hashedPassword = await bcrypt.hash(insertUser.password, 10);
+    const [user] = await db.insert(users).values({
+      ...insertUser,
+      password: hashedPassword,
+    }).returning();
+    return user;
+  }
+
+  async updateUser(id: string, userData: Partial<InsertUser>): Promise<User | undefined> {
+    const [updated] = await db.update(users)
+      .set({
+        ...(userData.name && { name: userData.name }),
+        ...(userData.email && { email: userData.email }),
+        ...(userData.barbershopId !== undefined && { barbershopId: userData.barbershopId }),
+      })
+      .where(eq(users.id, id))
+      .returning();
+    return updated;
   }
 
   async getBarbershop(id: string): Promise<Barbershop | undefined> {

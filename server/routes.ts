@@ -58,6 +58,148 @@ export async function registerRoutes(
     }
   };
 
+  // ===== UNIFIED AUTH ROUTES =====
+
+  // POST /api/auth/register - Register new barber
+  app.post("/api/auth/register", async (req, res) => {
+    try {
+      const { email, password, name, shopName } = req.body;
+      
+      if (!email || !password || !name || !shopName) {
+        return res.status(400).json({ error: "Todos os campos são obrigatórios" });
+      }
+      
+      if (password.length < 4) {
+        return res.status(400).json({ error: "Senha deve ter pelo menos 4 caracteres" });
+      }
+      
+      // Check if email already exists
+      const existingUser = await storage.getUserByEmail(email);
+      if (existingUser) {
+        return res.status(400).json({ error: "Email já cadastrado" });
+      }
+      
+      const existingCollaborator = await storage.getCollaboratorByEmail(email);
+      if (existingCollaborator) {
+        return res.status(400).json({ error: "Email já cadastrado como colaborador" });
+      }
+      
+      // Create slug from shop name
+      const slug = shopName.toLowerCase()
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/(^-|-$)/g, '');
+      
+      // Check if slug exists
+      const existingShop = await storage.getBarbershopBySlug(slug);
+      if (existingShop) {
+        return res.status(400).json({ error: "Nome de barbearia já existe" });
+      }
+      
+      // Create user
+      const user = await storage.createUser({
+        username: email,
+        email,
+        password,
+        name,
+        role: 'barber',
+      });
+      
+      // Create barbershop
+      const barbershop = await storage.createBarbershop({
+        name: shopName,
+        slug,
+        ownerId: user.id,
+        phone: '',
+        address: '',
+        description: '',
+        workingHours: {},
+      });
+      
+      // Update user with barbershopId
+      await storage.updateUser(user.id, { barbershopId: barbershop.id });
+      
+      console.log(`✅ New barber registered: ${user.email} with shop ${barbershop.name}`);
+      
+      res.json({
+        success: true,
+        user: {
+          id: user.id,
+          email: user.email,
+          name: user.name,
+          role: 'barber',
+          barbershopId: barbershop.id,
+        },
+        barbershop: {
+          id: barbershop.id,
+          name: barbershop.name,
+          slug: barbershop.slug,
+        }
+      });
+    } catch (err) {
+      console.error("❌ Error registering barber:", err);
+      res.status(500).json({ error: "Erro ao criar conta" });
+    }
+  });
+
+  // POST /api/auth/login - Unified login for barbers and collaborators
+  app.post("/api/auth/login", async (req, res) => {
+    try {
+      const { email, password } = req.body;
+      
+      if (!email || !password) {
+        return res.status(400).json({ error: "Email e senha são obrigatórios" });
+      }
+      
+      // First, check if it's a barber (user)
+      const user = await storage.getUserByEmail(email);
+      if (user) {
+        const isValid = await bcrypt.compare(password, user.password);
+        if (isValid) {
+          console.log(`✅ Barber logged in: ${user.email}`);
+          return res.json({
+            success: true,
+            role: 'barber',
+            user: {
+              id: user.id,
+              email: user.email,
+              name: user.name,
+              barbershopId: user.barbershopId,
+            }
+          });
+        }
+      }
+      
+      // Then, check if it's a collaborator
+      const collaborator = await storage.getCollaboratorByEmail(email);
+      if (collaborator && collaborator.password) {
+        const isValid = await bcrypt.compare(password, collaborator.password);
+        if (isValid) {
+          if (!collaborator.active) {
+            return res.status(401).json({ error: "Colaborador inativo" });
+          }
+          console.log(`✅ Collaborator logged in: ${collaborator.name}`);
+          return res.json({
+            success: true,
+            role: 'collaborator',
+            user: {
+              id: collaborator.id,
+              email: collaborator.email,
+              name: collaborator.name,
+              barbershopId: collaborator.barbershopId,
+              collaboratorId: collaborator.id,
+            }
+          });
+        }
+      }
+      
+      return res.status(401).json({ error: "Email ou senha incorretos" });
+    } catch (err) {
+      console.error("❌ Error logging in:", err);
+      res.status(500).json({ error: "Erro ao fazer login" });
+    }
+  });
+
   // POST /api/appointments - Create new appointment
   app.post("/api/appointments", async (req, res) => {
     try {
