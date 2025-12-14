@@ -453,8 +453,8 @@ export const useStore = create<AppState>()(
             })
             .catch(err => console.error('❌ Error syncing services:', err));
 
-          // Fetch appointments
-          fetch(`/api/appointments?barbershopId=${collaborator.barbershopId}`)
+          // Fetch appointments - FILTER BY COLLABORATOR ID
+          fetch(`/api/appointments?barbershopId=${collaborator.barbershopId}&collaboratorId=${collaborator.id}`)
             .then(res => res.json())
             .then(data => {
               if (data.appointments && Array.isArray(data.appointments)) {

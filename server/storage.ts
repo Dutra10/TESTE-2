@@ -165,6 +165,7 @@ export class DatabaseStorage implements IStorage {
   async createAppointment(appointment: InsertAppointment): Promise<Appointment> {
     const [newAppointment] = await db.insert(appointments).values({
       barbershopId: appointment.barbershopId,
+      collaboratorId: appointment.collaboratorId ?? null,
       clientId: appointment.clientId,
       clientName: appointment.clientName ?? "",
       serviceIds: appointment.serviceIds ?? [],
