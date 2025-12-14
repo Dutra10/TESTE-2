@@ -1,13 +1,15 @@
 import { useState, useEffect } from "react";
 import { useRoute, useLocation } from "wouter";
-import { useStore, Service } from "@/lib/store";
+import { Service } from "@/lib/store";
 import ClientLayout from "@/components/layout/ClientLayout";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { format, addDays, setHours, setMinutes } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { Check, Clock, Calendar as CalendarIcon, Scissors, RefreshCw } from "lucide-react";
+import { Check, Clock, Calendar as CalendarIcon, Scissors, RefreshCw, User, CheckCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { Separator } from "@/components/ui/separator";
@@ -16,7 +18,6 @@ import { pt } from "date-fns/locale";
 export default function BookingPage() {
   const [, params] = useRoute("/barbearia/:slug/agendar");
   const [, setLocation] = useLocation();
-  const { addAppointment, currentUser, barbershops } = useStore();
   const { toast } = useToast();
   
   const [shop, setShop] = useState<any>(null);
@@ -25,6 +26,8 @@ export default function BookingPage() {
   const [error, setError] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [bookedSlots, setBookedSlots] = useState<string[]>([]); // Track booked times
+  const [clientName, setClientName] = useState(""); // Client name without account
+  const [bookingSuccess, setBookingSuccess] = useState(false); // Track successful booking
 
   const shopSlug = params?.slug;
 
@@ -69,6 +72,7 @@ export default function BookingPage() {
 
   // Refresh services manually
   const handleRefreshServices = async () => {
+    if (!shopSlug) return;
     setRefreshing(true);
     await loadServices(shopSlug);
     setRefreshing(false);
@@ -229,13 +233,12 @@ export default function BookingPage() {
   const handleConfirm = async () => {
     if (selectedServices.length === 0 || !date || !selectedTime) return;
     
-    if (!currentUser) {
+    if (!clientName.trim()) {
       toast({
-        title: "Login necessário",
-        description: "Por favor, faça login para confirmar o agendamento.",
+        title: "Nome obrigatório",
+        description: "Por favor, informe seu nome para confirmar o agendamento.",
         variant: "destructive"
       });
-      setLocation(`/auth?barbershop=${shopSlug}`);
       return;
     }
 
@@ -252,14 +255,14 @@ export default function BookingPage() {
     const appointmentDate = setMinutes(setHours(date, hours), minutes);
 
     try {
-      // Send appointment to backend API
+      // Send appointment to backend API (no account required)
       const response = await fetch("/api/appointments", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           barbershopId: shop.id,
-          clientId: currentUser.id,
-          clientName: currentUser.name,
+          clientId: `guest-${Date.now()}`, // Guest client ID
+          clientName: clientName.trim(),
           serviceIds: selectedServices.map(s => s.id),
           date: appointmentDate.toISOString(),
           notes: "Agendado via site",
@@ -269,27 +272,13 @@ export default function BookingPage() {
 
       if (!response.ok) throw new Error("Erro ao criar agendamento");
 
-      const backendData = await response.json();
-      const createdAppointment = backendData.appointment;
-
-      // Add to local Zustand store with the SAME ID from backend
-      addAppointment({
-        id: createdAppointment.id,
-        barbershopId: shop.id,
-        clientId: currentUser.id,
-        clientName: currentUser.name,
-        serviceIds: selectedServices.map(s => s.id),
-        date: appointmentDate.toISOString(),
-        notes: "Agendado via site",
-        price: selectedServices.reduce((sum: number, s: any) => sum + s.price, 0),
-      });
-
       toast({
         title: "Agendamento Confirmado!",
         description: `Te esperamos dia ${format(date, 'dd/MM')} às ${selectedTime}.`,
       });
 
-      setLocation("/client/appointments");
+      // Show success state instead of redirecting
+      setBookingSuccess(true);
     } catch (err) {
       console.error("Error confirming appointment:", err);
       toast({
@@ -489,13 +478,31 @@ export default function BookingPage() {
           )}
 
           {/* Step 3: Confirm */}
-          {step === 2 && selectedServices.length > 0 && date && selectedTime && (
+          {step === 2 && selectedServices.length > 0 && date && selectedTime && !bookingSuccess && (
             <Card className="border-primary/50 bg-card/50 animate-in zoom-in-95 duration-500">
               <CardHeader>
                 <CardTitle>Resumo do Agendamento</CardTitle>
-                <CardDescription>Confira os detalhes antes de finalizar.</CardDescription>
+                <CardDescription>Informe seu nome e confirme o agendamento.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
+                {/* Client Name Input */}
+                <div className="space-y-2">
+                  <Label htmlFor="clientName" className="text-sm font-medium">Seu Nome</Label>
+                  <div className="relative">
+                    <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      id="clientName"
+                      placeholder="Digite seu nome"
+                      value={clientName}
+                      onChange={(e) => setClientName(e.target.value)}
+                      className="pl-10 bg-black/20 border-white/10 focus:border-primary"
+                      data-testid="input-client-name"
+                    />
+                  </div>
+                </div>
+
+                <Separator className="bg-white/10" />
+
                 <div className="space-y-3">
                   <p className="text-xs uppercase text-muted-foreground font-bold tracking-wider">Serviços Selecionados</p>
                   {selectedServices.map((service) => (
@@ -542,10 +549,54 @@ export default function BookingPage() {
               </CardContent>
               <CardFooter className="flex justify-between">
                 <Button variant="ghost" onClick={() => setStep(1)}>Voltar</Button>
-                <Button onClick={handleConfirm} className="bg-primary text-primary-foreground w-full md:w-auto md:px-8">
+                <Button 
+                  onClick={handleConfirm} 
+                  disabled={!clientName.trim()}
+                  className="bg-primary text-primary-foreground w-full md:w-auto md:px-8"
+                >
                   <Check className="mr-2 h-4 w-4" /> Confirmar Agendamento
                 </Button>
               </CardFooter>
+            </Card>
+          )}
+
+          {/* Success State */}
+          {bookingSuccess && date && selectedTime && (
+            <Card className="border-green-500/50 bg-card/50 animate-in zoom-in-95 duration-500">
+              <CardContent className="py-12 text-center space-y-6">
+                <div className="flex justify-center">
+                  <div className="flex h-20 w-20 items-center justify-center rounded-full bg-green-500/20 text-green-500">
+                    <CheckCircle className="h-10 w-10" />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <h2 className="text-2xl font-bold text-white">Agendamento Confirmado!</h2>
+                  <p className="text-muted-foreground">
+                    Obrigado, <span className="text-white font-medium">{clientName}</span>!
+                  </p>
+                </div>
+                <div className="bg-green-500/10 border border-green-500/20 rounded-lg p-4 max-w-md mx-auto">
+                  <p className="text-sm text-green-400">
+                    Te esperamos dia <span className="font-bold">{format(date, 'dd/MM', { locale: ptBR })}</span> às <span className="font-bold">{selectedTime}</span>
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-2">
+                    {shop?.name} • {shop?.address}
+                  </p>
+                </div>
+                <Button 
+                  variant="outline" 
+                  onClick={() => {
+                    setBookingSuccess(false);
+                    setStep(0);
+                    setSelectedServices([]);
+                    setSelectedTime(null);
+                    setClientName("");
+                  }}
+                  className="mt-4"
+                >
+                  Fazer Novo Agendamento
+                </Button>
+              </CardContent>
             </Card>
           )}
         </div>
