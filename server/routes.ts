@@ -3,23 +3,7 @@ import { createServer, type Server } from "http";
 import { WebSocketServer } from "ws";
 import { storage } from "./storage";
 
-// In-memory store for appointments (acts as server-side state)
-const appointmentsStore: any[] = [];
-const barbershopsStore: any[] = [
-  {
-    id: "shop-1",
-    name: "Royal Cuts Barbershop",
-    slug: "royal-cuts",
-    ownerId: "barber-1",
-    phone: "(11) 99999-8888",
-    address: "Rua Augusta, 1500 - São Paulo, SP",
-    description: "Classic cuts, hot towel shaves, and a premium experience."
-  }
-];
-const servicesStore: any[] = [];
 const expensesStore: any[] = [];
-let appointmentIdCounter = 0;
-let barbershopIdCounter = 1;
 let expenseIdCounter = 0;
 
 // Store connected clients per barbershop

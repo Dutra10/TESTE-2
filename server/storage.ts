@@ -1,8 +1,6 @@
-import { type User, type InsertUser, type Barbershop, type InsertBarbershop, type Service, type InsertService, type Appointment, type InsertAppointment } from "@shared/schema";
-import { randomUUID } from "crypto";
-
-// modify the interface with any CRUD methods
-// you might need
+import { type User, type InsertUser, type Barbershop, type InsertBarbershop, type Service, type InsertService, type Appointment, type InsertAppointment, users, barbershops, services, appointments } from "@shared/schema";
+import { db } from "./db";
+import { eq, and, ne } from "drizzle-orm";
 
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
@@ -23,52 +21,38 @@ export interface IStorage {
   updateAppointment(id: string, appointment: Partial<InsertAppointment>): Promise<Appointment | undefined>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
-  private barbershops: Map<string, Barbershop>;
-  private services: Map<string, Service>;
-  private appointments: Map<string, Appointment>;
-
-  constructor() {
-    this.users = new Map();
-    this.barbershops = new Map();
-    this.services = new Map();
-    this.appointments = new Map();
-  }
-
+export class DatabaseStorage implements IStorage {
   async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user;
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user;
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
+    const [user] = await db.insert(users).values(insertUser).returning();
     return user;
   }
 
   async getBarbershop(id: string): Promise<Barbershop | undefined> {
-    return this.barbershops.get(id);
+    const [shop] = await db.select().from(barbershops).where(eq(barbershops.id, id));
+    return shop;
   }
 
   async getBarbershopBySlug(slug: string): Promise<Barbershop | undefined> {
-    return Array.from(this.barbershops.values()).find(s => s.slug === slug);
+    const [shop] = await db.select().from(barbershops).where(eq(barbershops.slug, slug));
+    return shop;
   }
 
   async getAllBarbershops(): Promise<Barbershop[]> {
-    return Array.from(this.barbershops.values());
+    return await db.select().from(barbershops);
   }
 
   async createBarbershop(shop: InsertBarbershop): Promise<Barbershop> {
-    const id = randomUUID();
-    const barbershop: Barbershop = {
-      id,
+    const [newShop] = await db.insert(barbershops).values({
       name: shop.name,
       slug: shop.slug,
       ownerId: shop.ownerId,
@@ -76,82 +60,73 @@ export class MemStorage implements IStorage {
       address: shop.address || "",
       description: shop.description || "",
       workingHours: shop.workingHours || {},
-    };
-    this.barbershops.set(id, barbershop);
-    return barbershop;
+    }).returning();
+    return newShop;
   }
 
   async updateBarbershop(id: string, shop: Partial<InsertBarbershop>): Promise<Barbershop | undefined> {
-    const existing = this.barbershops.get(id);
-    if (!existing) return undefined;
-    
-    const updated: Barbershop = {
-      ...existing,
-      name: shop.name ?? existing.name,
-      slug: shop.slug ?? existing.slug,
-      ownerId: shop.ownerId ?? existing.ownerId,
-      phone: shop.phone ?? existing.phone,
-      address: shop.address ?? existing.address,
-      description: shop.description ?? existing.description,
-      workingHours: shop.workingHours ?? existing.workingHours,
-    };
-    
-    this.barbershops.set(id, updated);
+    const [updated] = await db.update(barbershops)
+      .set({
+        ...(shop.name && { name: shop.name }),
+        ...(shop.slug && { slug: shop.slug }),
+        ...(shop.ownerId && { ownerId: shop.ownerId }),
+        ...(shop.phone !== undefined && { phone: shop.phone }),
+        ...(shop.address !== undefined && { address: shop.address }),
+        ...(shop.description !== undefined && { description: shop.description }),
+        ...(shop.workingHours && { workingHours: shop.workingHours }),
+      })
+      .where(eq(barbershops.id, id))
+      .returning();
     return updated;
   }
 
   async getServicesByBarbershop(barbershopId: string): Promise<Service[]> {
-    return Array.from(this.services.values()).filter(s => s.barbershopId === barbershopId && s.active);
+    const allServices = await db.select().from(services).where(eq(services.barbershopId, barbershopId));
+    return allServices.filter(s => s.active === true);
   }
 
   async createService(service: InsertService): Promise<Service> {
-    const id = randomUUID();
-    const newService: Service = {
-      id,
+    const [newService] = await db.insert(services).values({
       barbershopId: service.barbershopId,
       name: service.name,
       price: service.price ?? 0,
       durationMinutes: service.durationMinutes ?? 30,
       description: service.description ?? "",
       active: service.active ?? true,
-    };
-    this.services.set(id, newService);
+    }).returning();
     return newService;
   }
 
   async updateService(id: string, service: Partial<InsertService>): Promise<Service | undefined> {
-    const existing = this.services.get(id);
-    if (!existing) return undefined;
-    
-    const updated: Service = {
-      ...existing,
-      name: service.name ?? existing.name,
-      price: service.price ?? existing.price,
-      durationMinutes: service.durationMinutes ?? existing.durationMinutes,
-      description: service.description ?? existing.description,
-      active: service.active ?? existing.active,
-    };
-    
-    this.services.set(id, updated);
+    const [updated] = await db.update(services)
+      .set({
+        ...(service.name && { name: service.name }),
+        ...(service.price !== undefined && { price: service.price }),
+        ...(service.durationMinutes !== undefined && { durationMinutes: service.durationMinutes }),
+        ...(service.description !== undefined && { description: service.description }),
+        ...(service.active !== undefined && { active: service.active }),
+      })
+      .where(eq(services.id, id))
+      .returning();
     return updated;
   }
 
   async deleteService(id: string): Promise<boolean> {
-    return this.services.delete(id);
+    const result = await db.delete(services).where(eq(services.id, id)).returning();
+    return result.length > 0;
   }
 
   async getAllAppointments(): Promise<Appointment[]> {
-    return Array.from(this.appointments.values());
+    return await db.select().from(appointments);
   }
 
   async getAppointmentsByBarbershop(barbershopId: string): Promise<Appointment[]> {
-    return Array.from(this.appointments.values()).filter(a => a.barbershopId === barbershopId && a.status !== 'cancelled');
+    const allAppointments = await db.select().from(appointments).where(eq(appointments.barbershopId, barbershopId));
+    return allAppointments.filter(a => a.status !== 'cancelled');
   }
 
   async createAppointment(appointment: InsertAppointment): Promise<Appointment> {
-    const id = randomUUID();
-    const newAppointment: Appointment = {
-      id,
+    const [newAppointment] = await db.insert(appointments).values({
       barbershopId: appointment.barbershopId,
       clientId: appointment.clientId,
       clientName: appointment.clientName ?? "",
@@ -160,25 +135,21 @@ export class MemStorage implements IStorage {
       status: appointment.status ?? "pending",
       price: appointment.price ?? 0,
       notes: appointment.notes ?? "",
-    };
-    this.appointments.set(id, newAppointment);
+    }).returning();
     return newAppointment;
   }
 
   async updateAppointment(id: string, appointment: Partial<InsertAppointment>): Promise<Appointment | undefined> {
-    const existing = this.appointments.get(id);
-    if (!existing) return undefined;
-    
-    const updated: Appointment = {
-      ...existing,
-      status: appointment.status ?? existing.status,
-      clientName: appointment.clientName ?? existing.clientName,
-      notes: appointment.notes ?? existing.notes,
-    };
-    
-    this.appointments.set(id, updated);
+    const [updated] = await db.update(appointments)
+      .set({
+        ...(appointment.status && { status: appointment.status }),
+        ...(appointment.clientName !== undefined && { clientName: appointment.clientName }),
+        ...(appointment.notes !== undefined && { notes: appointment.notes }),
+      })
+      .where(eq(appointments.id, id))
+      .returning();
     return updated;
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();
