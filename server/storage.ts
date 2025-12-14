@@ -105,6 +105,7 @@ export class DatabaseStorage implements IStorage {
         ...(shop.address !== undefined && { address: shop.address }),
         ...(shop.description !== undefined && { description: shop.description }),
         ...(shop.workingHours && { workingHours: shop.workingHours }),
+        ...(shop.autoAcceptBookings !== undefined && { autoAcceptBookings: shop.autoAcceptBookings }),
       })
       .where(eq(barbershops.id, id))
       .returning();
