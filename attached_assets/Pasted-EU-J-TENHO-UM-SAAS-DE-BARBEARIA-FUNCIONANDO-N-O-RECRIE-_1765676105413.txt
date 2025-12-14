@@ -1,0 +1,86 @@
+EU JÁ TENHO UM SAAS DE BARBEARIA FUNCIONANDO.
+NÃO RECRIE O PROJETO DO ZERO.
+APENAS ADICIONE E AJUSTE AS FUNCIONALIDADES ABAIXO.
+
+CONTEXTO ATUAL
+- SaaS já possui login
+- Dashboard
+- Serviços
+- Agenda
+- Vendas / faturamento
+- Tudo funcionando para um único usuário
+
+OBJETIVO
+Transformar o sistema atual em um modelo com:
+- 1 DONO da barbearia
+- Vários COLABORADORES
+- Controle de acesso
+- Comissão automática
+
+TIPOS DE USUÁRIO
+- OWNER (dono da barbearia)
+- COLLABORATOR (barbeiro)
+
+ALTERAÇÕES NECESSÁRIAS (SEM QUEBRAR O QUE JÁ EXISTE)
+
+1. USUÁRIOS
+- Adicionar campo "role" (OWNER ou COLLABORATOR)
+- OWNER continua usando o sistema normalmente
+- COLLABORATOR só acessa dados próprios
+
+2. ABA "COLABORADORES" (SÓ PARA OWNER)
+- Criar nova aba no painel
+- Funções:
+  - Criar colaborador
+  - Definir:
+    - Nome
+    - Foto
+    - Login
+    - Senha
+    - Percentual de comissão
+  - Listar colaboradores
+  - Acessar relatório individual do colaborador
+
+3. DADOS ISOLADOS
+- Serviços devem pertencer a um usuário
+- Agendamentos devem pertencer a um usuário
+- Vendas devem pertencer a um usuário
+- COLLABORATOR nunca vê dados de outro usuário
+
+4. COMISSÃO AUTOMÁTICA
+- Em cada venda:
+  - Salvar:
+    - Valor total
+    - % de comissão
+    - Valor do colaborador
+    - Valor do dono
+- Cálculo feito automaticamente no momento da venda
+
+5. DASHBOARDS
+- COLLABORATOR:
+  - Vê apenas seus dados
+- OWNER:
+  - Vê:
+    - Dados próprios
+    - Dados consolidados
+    - Relatório individual por colaborador
+
+6. LINK EXCLUSIVO DO COLABORADOR
+- Criar rota pública:
+  /agendar/{slug-do-colaborador}
+- Clientes que acessam esse link:
+  - Agendam diretamente com aquele colaborador
+
+7. SEGURANÇA
+- Middleware de autenticação
+- Verificação de role
+- OWNER tem acesso total
+- COLLABORATOR acesso restrito
+
+IMPORTANTE
+- NÃO refazer layout
+- NÃO recriar autenticação
+- APENAS adaptar estrutura e lógica
+- Manter o sistema atual funcionando
+
+Implemente passo a passo, explicando cada mudança.
