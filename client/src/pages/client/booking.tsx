@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { format, addDays, setHours, setMinutes } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { Check, Clock, Calendar as CalendarIcon, Scissors, RefreshCw, User, CheckCircle } from "lucide-react";
+import { Check, Clock, Calendar as CalendarIcon, Scissors, RefreshCw, User, CheckCircle, Users } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { Separator } from "@/components/ui/separator";
@@ -32,10 +32,28 @@ export default function BookingPage() {
   const [createdAppointmentId, setCreatedAppointmentId] = useState<string | null>(null);
   const [appointmentStatus, setAppointmentStatus] = useState<'pending' | 'confirmed'>('pending');
   const [collaborator, setCollaborator] = useState<any>(null); // Track collaborator for booking
+  const [collaborators, setCollaborators] = useState<any[]>([]); // All collaborators for selection
+  const [showCollaboratorSelection, setShowCollaboratorSelection] = useState(false); // Show collaborator selection step
 
   // Get slug from either route
   const shopSlug = params?.slug || collaboratorParams?.slug;
   const collaboratorSlug = collaboratorParams?.collaboratorSlug;
+
+  // Function to load all collaborators for the barbershop
+  const loadCollaborators = async (slug: string) => {
+    try {
+      const res = await fetch(`/api/barbershops/${slug}/collaborators`);
+      if (res.ok) {
+        const data = await res.json();
+        setCollaborators(data.collaborators || []);
+        console.log("✅ Colaboradores carregados:", data.collaborators?.length || 0);
+        return data.collaborators || [];
+      }
+    } catch (err) {
+      console.error("Error loading collaborators:", err);
+    }
+    return [];
+  };
 
   // Function to load services from backend
   const loadServices = async (slug: string) => {
@@ -114,7 +132,7 @@ export default function BookingPage() {
           
           console.log(`✅ Loaded collaborator: ${collabData.collaborator.name}`);
         } else {
-          // Regular barbershop booking (no collaborator)
+          // Regular barbershop booking (no collaborator) - show collaborator selection
           const shopRes = await fetch(`/api/barbershops/${shopSlug}`);
           if (!shopRes.ok) {
             console.error("Barbershop not found:", shopSlug);
@@ -132,6 +150,14 @@ export default function BookingPage() {
           
           setShop(shopData.barbershop);
           await loadServices(shopSlug);
+          
+          // Load collaborators for selection
+          const collabs = await loadCollaborators(shopSlug);
+          if (collabs.length > 0) {
+            setShowCollaboratorSelection(true);
+            setStep(-1); // Start at collaborator selection step
+          }
+          
           setLoading(false);
         }
         
@@ -197,8 +223,8 @@ export default function BookingPage() {
     return () => clearInterval(interval);
   }, [createdAppointmentId, bookingSuccess, appointmentStatus, toast]);
 
-  // Steps: 0 = Service, 1 = Date/Time, 2 = Confirm
-  const [step, setStep] = useState(0);
+  // Steps: -1 = Collaborator (if needed), 0 = Service, 1 = Date/Time, 2 = Confirm
+  const [step, setStep] = useState(collaboratorSlug ? 0 : 0);
   const [selectedServices, setSelectedServices] = useState<Service[]>([]);
   const [date, setDate] = useState<Date | undefined>(new Date());
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
@@ -301,6 +327,16 @@ export default function BookingPage() {
       });
       return;
     }
+    
+    if (showCollaboratorSelection && !collaborator) {
+      toast({
+        title: "Profissional obrigatório",
+        description: "Por favor, selecione um profissional para o atendimento.",
+        variant: "destructive"
+      });
+      setStep(-1);
+      return;
+    }
 
     const [hours, minutes] = selectedTime.split(':').map(Number);
     const appointmentDate = setMinutes(setHours(date, hours), minutes);
@@ -387,22 +423,71 @@ export default function BookingPage() {
           </div>
 
           {/* Progress Steps */}
-          <div className="flex items-center gap-4 text-sm">
+          <div className="flex items-center gap-4 text-sm flex-wrap">
+            {showCollaboratorSelection && (
+              <>
+                <div className={cn("flex items-center gap-2", step >= -1 ? "text-primary font-bold" : "text-muted-foreground")}>
+                  <div className="flex h-6 w-6 items-center justify-center rounded-full border border-current">1</div>
+                  Profissional
+                </div>
+                <div className="h-px w-8 bg-border" />
+              </>
+            )}
             <div className={cn("flex items-center gap-2", step >= 0 ? "text-primary font-bold" : "text-muted-foreground")}>
-              <div className="flex h-6 w-6 items-center justify-center rounded-full border border-current">1</div>
+              <div className="flex h-6 w-6 items-center justify-center rounded-full border border-current">{showCollaboratorSelection ? 2 : 1}</div>
               Serviço
             </div>
             <div className="h-px w-8 bg-border" />
             <div className={cn("flex items-center gap-2", step >= 1 ? "text-primary font-bold" : "text-muted-foreground")}>
-              <div className="flex h-6 w-6 items-center justify-center rounded-full border border-current">2</div>
+              <div className="flex h-6 w-6 items-center justify-center rounded-full border border-current">{showCollaboratorSelection ? 3 : 2}</div>
               Horário
             </div>
             <div className="h-px w-8 bg-border" />
             <div className={cn("flex items-center gap-2", step >= 2 ? "text-primary font-bold" : "text-muted-foreground")}>
-              <div className="flex h-6 w-6 items-center justify-center rounded-full border border-current">3</div>
+              <div className="flex h-6 w-6 items-center justify-center rounded-full border border-current">{showCollaboratorSelection ? 4 : 3}</div>
               Confirmar
             </div>
           </div>
+
+          {/* Step -1: Collaborator Selection */}
+          {step === -1 && showCollaboratorSelection && (
+            <div className="space-y-6 animate-in slide-in-from-left-4 duration-500">
+              <div className="bg-primary/10 border border-primary/30 rounded-lg p-4">
+                <p className="text-sm text-primary font-medium flex items-center gap-2">
+                  <Users className="h-4 w-4" />
+                  Escolha um profissional para atendê-lo
+                </p>
+              </div>
+              
+              {collaborators.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground">
+                  <p>Nenhum profissional disponível no momento</p>
+                </div>
+              ) : (
+                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                  {collaborators.map((collab: any) => (
+                    <Card 
+                      key={collab.id}
+                      className="cursor-pointer transition-all hover:border-primary hover:bg-primary/5 border-white/10"
+                      onClick={() => {
+                        setCollaborator(collab);
+                        setStep(0);
+                      }}
+                      data-testid={`card-collaborator-${collab.id}`}
+                    >
+                      <CardContent className="p-6 flex flex-col items-center text-center">
+                        <div className="w-20 h-20 rounded-full bg-gradient-to-br from-primary/30 to-primary/10 flex items-center justify-center mb-4 border-2 border-primary/30">
+                          <User className="h-10 w-10 text-primary" />
+                        </div>
+                        <h3 className="font-heading text-lg font-bold text-white">{collab.name}</h3>
+                        <p className="text-sm text-muted-foreground mt-1">Profissional</p>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Step 1: Services */}
           {step === 0 && (
@@ -465,20 +550,34 @@ export default function BookingPage() {
                   })}
                 </div>
               )}
-              <div className="flex justify-end">
-                <Button 
-                  onClick={handleContinueToTime}
-                  disabled={selectedServices.length === 0 || shopServices.length === 0}
-                  className={cn(
-                    "text-primary-foreground transition-all",
-                    selectedServices.length === 0 || shopServices.length === 0
-                      ? "bg-gray-600 cursor-not-allowed opacity-50 hover:bg-gray-600"
-                      : "bg-primary hover:bg-primary/90"
-                  )}
-                  data-testid="button-continue-services"
-                >
-                  Continuar
-                </Button>
+              <div className="flex justify-between">
+                {showCollaboratorSelection && (
+                  <Button 
+                    variant="ghost" 
+                    onClick={() => {
+                      setCollaborator(null);
+                      setStep(-1);
+                    }}
+                    data-testid="button-back-to-collaborators"
+                  >
+                    Voltar
+                  </Button>
+                )}
+                <div className={showCollaboratorSelection ? '' : 'ml-auto'}>
+                  <Button 
+                    onClick={handleContinueToTime}
+                    disabled={selectedServices.length === 0 || shopServices.length === 0}
+                    className={cn(
+                      "text-primary-foreground transition-all",
+                      selectedServices.length === 0 || shopServices.length === 0
+                        ? "bg-gray-600 cursor-not-allowed opacity-50 hover:bg-gray-600"
+                        : "bg-primary hover:bg-primary/90"
+                    )}
+                    data-testid="button-continue-services"
+                  >
+                    Continuar
+                  </Button>
+                </div>
               </div>
             </div>
           )}

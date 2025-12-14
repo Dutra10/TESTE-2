@@ -436,6 +436,33 @@ export async function registerRoutes(
     }
   });
 
+  // GET /api/barbershops/:slug/collaborators - Public endpoint to get all collaborators
+  app.get("/api/barbershops/:slug/collaborators", async (req, res) => {
+    try {
+      const { slug } = req.params;
+      
+      const shop = await storage.getBarbershopBySlug(slug);
+      if (!shop) {
+        return res.status(404).json({ error: "Barbearia não encontrada" });
+      }
+      
+      const collaborators = await storage.getCollaboratorsByBarbershop(shop.id);
+      const activeCollaborators = collaborators.filter(c => c.active);
+      
+      console.log(`👥 Public: Fetching ${activeCollaborators.length} active collaborators for ${shop.name}`);
+      res.json({ 
+        collaborators: activeCollaborators.map(c => ({
+          id: c.id,
+          name: c.name,
+          slug: c.slug
+        }))
+      });
+    } catch (err) {
+      console.error("❌ Error fetching public collaborators:", err);
+      res.status(500).json({ error: "Failed to fetch collaborators" });
+    }
+  });
+
   // POST /api/services - Create new service
   app.post("/api/services", async (req, res) => {
     try {
