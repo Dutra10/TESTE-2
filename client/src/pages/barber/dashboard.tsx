@@ -68,7 +68,15 @@ export default function BarberDashboard() {
     currentMonthEnd = parseISO(dateEnd);
   }
 
-  const monthlyAppointments = appointments.filter(a => {
+  // Filter appointments by user type:
+  // - Collaborator: already filtered by sync (only their appointments)
+  // - Owner (barber): show only appointments without collaboratorId (done by owner directly)
+  const isCollaborator = currentUser?.collaboratorId != null;
+  const myAppointments = isCollaborator 
+    ? appointments // Already filtered by API
+    : appointments.filter(a => a.collaboratorId === null || a.collaboratorId === undefined); // Owner: only appointments without collaborator
+
+  const monthlyAppointments = myAppointments.filter(a => {
     const date = parseISO(a.date);
     return date >= currentMonthStart && date <= currentMonthEnd && a.status === 'completed';
   });
@@ -89,11 +97,11 @@ export default function BarberDashboard() {
 
   const monthlyProfit = monthlyRevenue - monthlyExpenses;
 
-  const todayAppointments = appointments.filter(a => 
+  const todayAppointments = myAppointments.filter(a => 
     isSameDay(parseISO(a.date), today) && a.status !== 'cancelled'
   );
 
-  const todayRevenue = appointments
+  const todayRevenue = myAppointments
     .filter(a => isSameDay(parseISO(a.date), today) && a.status === 'completed')
     .reduce((sum, a) => sum + a.price, 0);
 
@@ -101,7 +109,7 @@ export default function BarberDashboard() {
   const daysInMonth = eachDayOfInterval({ start: currentMonthStart, end: currentMonthEnd });
   
   const chartData = daysInMonth.map(day => {
-    const dayApps = appointments.filter(a => 
+    const dayApps = myAppointments.filter(a => 
       isSameDay(parseISO(a.date), day) && a.status === 'completed'
     );
     const dayRevenue = dayApps.reduce((sum, a) => sum + a.price, 0);

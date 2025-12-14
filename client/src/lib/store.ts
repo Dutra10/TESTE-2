@@ -59,6 +59,7 @@ export type AppointmentStatus = 'pending' | 'confirmed' | 'completed' | 'cancell
 export interface Appointment {
   id: string;
   barbershopId: string;
+  collaboratorId?: string; // ID of the collaborator who performed the service (null = owner)
   clientId: string;
   clientName?: string; // Name of the client who made the appointment
   serviceIds: string[]; // Multiple services in one appointment
@@ -658,7 +659,12 @@ export const useStore = create<AppState>()(
           
           if (data.appointments && Array.isArray(data.appointments)) {
             // CRITICAL: Only set appointments from THIS barbershop (filtered by collaborator if applicable)
-            set({ appointments: data.appointments });
+            // Normalize collaboratorId to ensure it exists (null or string) for proper filtering
+            const normalizedAppointments = data.appointments.map((a: any) => ({
+              ...a,
+              collaboratorId: a.collaboratorId ?? null
+            }));
+            set({ appointments: normalizedAppointments });
           }
         } catch (err) {
           console.error("❌ Erro ao sincronizar agendamentos:", err);
