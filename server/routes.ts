@@ -203,7 +203,7 @@ export async function registerRoutes(
   // POST /api/appointments - Create new appointment
   app.post("/api/appointments", async (req, res) => {
     try {
-      const { barbershopId, clientId, clientName, serviceIds, date, price, notes } = req.body;
+      const { barbershopId, collaboratorId, clientId, clientName, serviceIds, date, price, notes } = req.body;
       
       // Validate barbershopId exists
       if (!barbershopId || !clientId || !date) {
@@ -216,6 +216,7 @@ export async function registerRoutes(
       
       const appointment = await storage.createAppointment({
         barbershopId,
+        collaboratorId: collaboratorId || null,
         clientId,
         clientName: clientName || "",
         serviceIds: serviceIds || [],
@@ -225,7 +226,7 @@ export async function registerRoutes(
         notes: notes || ""
       });
       
-      console.log("📝 New appointment created:", appointment.id, "status:", initialStatus, "(autoAccept:", barbershop?.autoAcceptBookings, ")");
+      console.log("📝 New appointment created:", appointment.id, "collaboratorId:", collaboratorId || "none", "status:", initialStatus);
       
       res.json({ success: true, appointment });
     } catch (err) {
@@ -237,6 +238,7 @@ export async function registerRoutes(
   app.get("/api/appointments", async (req, res) => {
     try {
       const barbershopId = req.query.barbershopId as string;
+      const collaboratorId = req.query.collaboratorId as string | undefined;
       
       if (!barbershopId) {
         return res.status(400).json({ error: "barbershopId required" });
@@ -250,9 +252,14 @@ export async function registerRoutes(
       } else {
         // CRITICAL: Only return appointments for THIS barbershop (all except cancelled)
         appointments = await storage.getAppointmentsByBarbershop(barbershopId);
+        
+        // If collaboratorId is provided, filter to only show that collaborator's appointments
+        if (collaboratorId) {
+          appointments = appointments.filter(a => a.collaboratorId === collaboratorId);
+        }
       }
       
-      console.log(`📋 Fetching appointments for ${barbershopId}: ${appointments.length} found`);
+      console.log(`📋 Fetching appointments for ${barbershopId}${collaboratorId ? ` (collaborator: ${collaboratorId})` : ''}: ${appointments.length} found`);
       res.json({ appointments });
     } catch (err) {
       res.status(500).json({ error: "Failed to fetch appointments" });

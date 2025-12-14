@@ -245,7 +245,10 @@ export const useStore = create<AppState>()(
               })
               .catch(err => console.error('❌ Error syncing services:', err));
 
-            fetch(`/api/appointments?barbershopId=${user.barbershopId}`)
+            const appointmentsUrl = user.collaboratorId 
+              ? `/api/appointments?barbershopId=${user.barbershopId}&collaboratorId=${user.collaboratorId}`
+              : `/api/appointments?barbershopId=${user.barbershopId}`;
+            fetch(appointmentsUrl)
               .then(res => res.json())
               .then(data => {
                 if (data.appointments && Array.isArray(data.appointments)) {
@@ -640,13 +643,21 @@ export const useStore = create<AppState>()(
             return;
           }
           
-          const response = await fetch(`/api/appointments?barbershopId=${barbershopId}`);
+          const { currentUser } = get();
+          let url = `/api/appointments?barbershopId=${barbershopId}`;
+          
+          // If user is a collaborator, filter by their collaboratorId
+          if (currentUser?.collaboratorId) {
+            url += `&collaboratorId=${currentUser.collaboratorId}`;
+          }
+          
+          const response = await fetch(url);
           const data = await response.json();
           
-          console.log(`🔄 Sincronizando agendamentos para barbershop ${barbershopId}:`, data.appointments?.length || 0);
+          console.log(`🔄 Sincronizando agendamentos para barbershop ${barbershopId}${currentUser?.collaboratorId ? ` (collaborator: ${currentUser.collaboratorId})` : ''}:`, data.appointments?.length || 0);
           
           if (data.appointments && Array.isArray(data.appointments)) {
-            // CRITICAL: Only set appointments from THIS barbershop
+            // CRITICAL: Only set appointments from THIS barbershop (filtered by collaborator if applicable)
             set({ appointments: data.appointments });
           }
         } catch (err) {
