@@ -28,6 +28,7 @@ export interface IStorage {
   getCollaboratorByEmail(email: string): Promise<Collaborator | undefined>;
   createCollaborator(collaborator: InsertCollaborator): Promise<Collaborator>;
   updateCollaborator(id: string, collaborator: Partial<InsertCollaborator>): Promise<Collaborator | undefined>;
+  updateCollaboratorPassword(id: string, hashedPassword: string): Promise<void>;
   deleteCollaborator(id: string): Promise<boolean>;
 }
 
@@ -242,6 +243,12 @@ export class DatabaseStorage implements IStorage {
       .where(eq(collaborators.id, id))
       .returning();
     return updated;
+  }
+
+  async updateCollaboratorPassword(id: string, hashedPassword: string): Promise<void> {
+    await db.update(collaborators)
+      .set({ password: hashedPassword })
+      .where(eq(collaborators.id, id));
   }
 
   async deleteCollaborator(id: string): Promise<boolean> {

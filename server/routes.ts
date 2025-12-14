@@ -173,7 +173,24 @@ export async function registerRoutes(
       // Then, check if it's a collaborator
       const collaborator = await storage.getCollaboratorByEmail(email);
       if (collaborator && collaborator.password) {
-        const isValid = await bcrypt.compare(password, collaborator.password);
+        // Check if password is hashed (starts with $2b$) or plain text
+        const isHashed = collaborator.password.startsWith('$2b$') || collaborator.password.startsWith('$2a$');
+        let isValid = false;
+        
+        if (isHashed) {
+          isValid = await bcrypt.compare(password, collaborator.password);
+        } else {
+          // Plain text password (legacy) - check directly
+          isValid = (password === collaborator.password);
+          
+          // If valid, hash the password for security
+          if (isValid) {
+            const hashedPassword = await bcrypt.hash(password, 10);
+            await storage.updateCollaboratorPassword(collaborator.id, hashedPassword);
+            console.log(`🔐 Migrated plain text password to hash for: ${collaborator.email}`);
+          }
+        }
+        
         if (isValid) {
           if (!collaborator.active) {
             return res.status(401).json({ error: "Colaborador inativo" });
