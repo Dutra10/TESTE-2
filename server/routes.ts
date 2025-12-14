@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { WebSocketServer } from "ws";
 import { storage } from "./storage";
+import bcrypt from "bcryptjs";
 
 const expensesStore: any[] = [];
 let expenseIdCounter = 0;
@@ -400,6 +401,51 @@ export async function registerRoutes(
 
   // ===== COLLABORATORS ROUTES =====
 
+  // POST /api/collaborators/login - Login as collaborator
+  app.post("/api/collaborators/login", async (req, res) => {
+    try {
+      const { email, password } = req.body;
+      
+      if (!email || !password) {
+        return res.status(400).json({ error: "Email e senha são obrigatórios" });
+      }
+      
+      const collaborator = await storage.getCollaboratorByEmail(email);
+      if (!collaborator) {
+        return res.status(401).json({ error: "Credenciais inválidas" });
+      }
+      
+      if (!collaborator.password) {
+        return res.status(401).json({ error: "Credenciais inválidas" });
+      }
+      
+      const isValidPassword = await bcrypt.compare(password, collaborator.password);
+      if (!isValidPassword) {
+        return res.status(401).json({ error: "Credenciais inválidas" });
+      }
+      
+      if (!collaborator.active) {
+        return res.status(401).json({ error: "Colaborador inativo" });
+      }
+      
+      console.log(`✅ Collaborator logged in: ${collaborator.name} (${collaborator.id})`);
+      res.json({ 
+        success: true, 
+        collaborator: {
+          id: collaborator.id,
+          barbershopId: collaborator.barbershopId,
+          name: collaborator.name,
+          slug: collaborator.slug,
+          email: collaborator.email,
+          commissionPercent: collaborator.commissionPercent
+        }
+      });
+    } catch (err) {
+      console.error("❌ Error logging in collaborator:", err);
+      res.status(500).json({ error: "Erro ao fazer login" });
+    }
+  });
+
   // GET /api/collaborators - Get collaborators for barbershop
   app.get("/api/collaborators", async (req, res) => {
     try {
@@ -421,10 +467,14 @@ export async function registerRoutes(
   // POST /api/collaborators - Create new collaborator
   app.post("/api/collaborators", async (req, res) => {
     try {
-      const { barbershopId, name, slug, phone, email, commissionPercent } = req.body;
+      const { barbershopId, name, slug, phone, email, password, commissionPercent } = req.body;
       
       if (!barbershopId || !name || !slug) {
         return res.status(400).json({ error: "barbershopId, name and slug required" });
+      }
+      
+      if (!password || password.length < 4) {
+        return res.status(400).json({ error: "Senha é obrigatória (mínimo 4 caracteres)" });
       }
       
       // Check if slug already exists for this barbershop
@@ -439,12 +489,14 @@ export async function registerRoutes(
         slug,
         phone: phone || "",
         email: email || "",
+        password: password || "",
         commissionPercent: commissionPercent || 50,
         active: true
       });
       
       console.log(`✅ Collaborator created: ${newCollaborator.id} for barbershop ${barbershopId}`);
-      res.json({ success: true, collaborator: newCollaborator });
+      const { password: _, ...collaboratorWithoutPassword } = newCollaborator;
+      res.json({ success: true, collaborator: collaboratorWithoutPassword });
     } catch (err) {
       console.error("❌ Error creating collaborator:", err);
       res.status(500).json({ error: "Failed to create collaborator" });
@@ -455,7 +507,7 @@ export async function registerRoutes(
   app.put("/api/collaborators/:id", async (req, res) => {
     try {
       const { id } = req.params;
-      const { barbershopId, name, slug, phone, email, commissionPercent, active } = req.body;
+      const { barbershopId, name, slug, phone, email, password, commissionPercent, active } = req.body;
       
       if (!barbershopId) {
         return res.status(400).json({ error: "barbershopId required" });
@@ -466,6 +518,7 @@ export async function registerRoutes(
         slug,
         phone,
         email,
+        ...(password && { password }),
         commissionPercent,
         active
       });
@@ -475,7 +528,8 @@ export async function registerRoutes(
       }
       
       console.log(`✅ Collaborator ${id} updated`);
-      res.json({ success: true, collaborator });
+      const { password: _, ...collaboratorWithoutPassword } = collaborator;
+      res.json({ success: true, collaborator: collaboratorWithoutPassword });
     } catch (err) {
       console.error("❌ Error updating collaborator:", err);
       res.status(500).json({ error: "Failed to update collaborator" });

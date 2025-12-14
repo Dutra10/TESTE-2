@@ -16,6 +16,7 @@ export const collaborators = pgTable("collaborators", {
   slug: text("slug").notNull(),
   phone: text("phone").default(""),
   email: text("email").default(""),
+  password: text("password").default(""),
   commissionPercent: integer("commission_percent").default(50),
   active: boolean("active").default(true),
 });
@@ -103,6 +104,7 @@ export const insertCollaboratorSchema = createInsertSchema(collaborators).pick({
   slug: true,
   phone: true,
   email: true,
+  password: true,
   commissionPercent: true,
   active: true,
 });

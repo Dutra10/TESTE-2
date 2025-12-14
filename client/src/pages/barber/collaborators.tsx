@@ -33,6 +33,7 @@ export default function BarberCollaborators() {
     slug: "",
     phone: "",
     email: "",
+    password: "",
     commissionPercent: 50
   });
 
@@ -110,7 +111,7 @@ export default function BarberCollaborators() {
       
       setDialogOpen(false);
       setEditingCollaborator(null);
-      setFormData({ name: "", slug: "", phone: "", email: "", commissionPercent: 50 });
+      setFormData({ name: "", slug: "", phone: "", email: "", password: "", commissionPercent: 50 });
       fetchCollaborators();
     } catch (err) {
       toast({
@@ -128,6 +129,7 @@ export default function BarberCollaborators() {
       slug: collaborator.slug,
       phone: collaborator.phone || "",
       email: collaborator.email || "",
+      password: "",
       commissionPercent: collaborator.commissionPercent || 50
     });
     setDialogOpen(true);
@@ -172,7 +174,7 @@ export default function BarberCollaborators() {
 
   const openNewDialog = () => {
     setEditingCollaborator(null);
-    setFormData({ name: "", slug: "", phone: "", email: "", commissionPercent: 50 });
+    setFormData({ name: "", slug: "", phone: "", email: "", password: "", commissionPercent: 50 });
     setDialogOpen(true);
   };
 
@@ -245,8 +247,25 @@ export default function BarberCollaborators() {
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                     placeholder="email@exemplo.com"
+                    required
                     data-testid="input-collaborator-email"
                   />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="password">{editingCollaborator ? "Nova Senha (deixe em branco para manter)" : "Senha de Acesso"}</Label>
+                  <Input
+                    id="password"
+                    type="password"
+                    value={formData.password}
+                    onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                    placeholder="••••••••"
+                    required={!editingCollaborator}
+                    data-testid="input-collaborator-password"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Senha para o colaborador acessar o painel
+                  </p>
                 </div>
                 
                 <div className="space-y-2">

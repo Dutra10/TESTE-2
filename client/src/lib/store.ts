@@ -4,7 +4,7 @@ import { addDays, subDays, format, startOfMonth, endOfMonth, isWithinInterval } 
 
 // --- Types ---
 
-export type UserRole = 'barber' | 'client';
+export type UserRole = 'barber' | 'client' | 'collaborator';
 
 export interface WorkingHours {
   monday: { enabled: boolean; start: string; end: string };
@@ -38,7 +38,8 @@ export interface User {
   role: UserRole;
   password?: string; // Mock auth
   phone?: string;
-  barbershopId?: string; // For barbers (their shop)
+  barbershopId?: string; // For barbers (their shop) or collaborators
+  collaboratorId?: string; // For collaborators - their ID
   avatar?: string;
 }
 
@@ -126,6 +127,7 @@ interface AppState {
   registerAccount: (account: RegisteredAccount) => Promise<{ success: boolean; barbershopSlug?: string }>;
   loginAsBarber: (email: string, password: string) => boolean;
   loginAsClient: (email: string, password: string) => boolean;
+  loginAsCollaborator: (email: string, password: string) => Promise<boolean>;
   logout: () => void;
   
   addService: (service: Omit<Service, 'id' | 'barbershopId'>) => void;
@@ -359,6 +361,84 @@ export const useStore = create<AppState>()(
           .catch(err => console.error('❌ Error syncing barbershops:', err));
 
         return true;
+      },
+
+      loginAsCollaborator: async (email, password) => {
+        try {
+          const res = await fetch('/api/collaborators/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password })
+          });
+          
+          if (!res.ok) {
+            return false;
+          }
+          
+          const data = await res.json();
+          const collaborator = data.collaborator;
+          
+          set((state) => {
+            return {
+              services: [],
+              appointments: [],
+              expenses: [],
+              barbershops: state.barbershops,
+              currentUser: {
+                id: collaborator.id,
+                name: collaborator.name,
+                email: collaborator.email,
+                role: 'collaborator',
+                barbershopId: collaborator.barbershopId,
+                collaboratorId: collaborator.id,
+              },
+            };
+          });
+          
+          // Fetch barbershop data
+          fetch(`/api/barbershops`)
+            .then(res => res.json())
+            .then(data => {
+              if (data.barbershops && Array.isArray(data.barbershops)) {
+                const backendBarbershop = data.barbershops.find((s: any) => s.id === collaborator.barbershopId);
+                if (backendBarbershop) {
+                  set((state) => ({
+                    barbershops: [backendBarbershop]
+                  }));
+                }
+              }
+            })
+            .catch(err => console.error('❌ Error syncing barbershop:', err));
+
+          // Fetch services
+          fetch(`/api/services/${collaborator.barbershopId}`)
+            .then(res => res.json())
+            .then(data => {
+              if (data.services && Array.isArray(data.services)) {
+                set((state) => ({
+                  services: data.services
+                }));
+              }
+            })
+            .catch(err => console.error('❌ Error syncing services:', err));
+
+          // Fetch appointments
+          fetch(`/api/appointments?barbershopId=${collaborator.barbershopId}`)
+            .then(res => res.json())
+            .then(data => {
+              if (data.appointments && Array.isArray(data.appointments)) {
+                set((state) => ({
+                  appointments: data.appointments
+                }));
+              }
+            })
+            .catch(err => console.error('❌ Error syncing appointments:', err));
+
+          return true;
+        } catch (err) {
+          console.error('❌ Error logging in as collaborator:', err);
+          return false;
+        }
       },
 
       logout: () => set({ currentUser: null }),

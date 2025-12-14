@@ -1,6 +1,7 @@
 import { type User, type InsertUser, type Barbershop, type InsertBarbershop, type Service, type InsertService, type Appointment, type InsertAppointment, type Collaborator, type InsertCollaborator, users, barbershops, services, appointments, collaborators } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, ne } from "drizzle-orm";
+import bcrypt from "bcryptjs";
 
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
@@ -21,6 +22,7 @@ export interface IStorage {
   updateAppointment(id: string, appointment: Partial<InsertAppointment>): Promise<Appointment | undefined>;
   getCollaboratorsByBarbershop(barbershopId: string): Promise<Collaborator[]>;
   getCollaboratorBySlug(barbershopId: string, slug: string): Promise<Collaborator | undefined>;
+  getCollaboratorByEmail(email: string): Promise<Collaborator | undefined>;
   createCollaborator(collaborator: InsertCollaborator): Promise<Collaborator>;
   updateCollaborator(id: string, collaborator: Partial<InsertCollaborator>): Promise<Collaborator | undefined>;
   deleteCollaborator(id: string): Promise<boolean>;
@@ -168,13 +170,23 @@ export class DatabaseStorage implements IStorage {
     return collaborator;
   }
 
+  async getCollaboratorByEmail(email: string): Promise<Collaborator | undefined> {
+    const [collaborator] = await db.select().from(collaborators).where(eq(collaborators.email, email));
+    return collaborator;
+  }
+
   async createCollaborator(collaborator: InsertCollaborator): Promise<Collaborator> {
+    const hashedPassword = collaborator.password 
+      ? await bcrypt.hash(collaborator.password, 10) 
+      : "";
+    
     const [newCollaborator] = await db.insert(collaborators).values({
       barbershopId: collaborator.barbershopId,
       name: collaborator.name,
       slug: collaborator.slug,
       phone: collaborator.phone ?? "",
       email: collaborator.email ?? "",
+      password: hashedPassword,
       commissionPercent: collaborator.commissionPercent ?? 50,
       active: collaborator.active ?? true,
     }).returning();
@@ -182,12 +194,17 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateCollaborator(id: string, collaborator: Partial<InsertCollaborator>): Promise<Collaborator | undefined> {
+    const hashedPassword = collaborator.password 
+      ? await bcrypt.hash(collaborator.password, 10) 
+      : undefined;
+    
     const [updated] = await db.update(collaborators)
       .set({
         ...(collaborator.name && { name: collaborator.name }),
         ...(collaborator.slug && { slug: collaborator.slug }),
         ...(collaborator.phone !== undefined && { phone: collaborator.phone }),
         ...(collaborator.email !== undefined && { email: collaborator.email }),
+        ...(hashedPassword && { password: hashedPassword }),
         ...(collaborator.commissionPercent !== undefined && { commissionPercent: collaborator.commissionPercent }),
         ...(collaborator.active !== undefined && { active: collaborator.active }),
       })
