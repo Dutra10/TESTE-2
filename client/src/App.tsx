@@ -9,6 +9,7 @@ import AuthPage from "@/pages/auth";
 import BarberDashboard from "@/pages/barber/dashboard";
 import BarberAgenda from "@/pages/barber/agenda";
 import BarberServices from "@/pages/barber/services";
+import BarberCollaborators from "@/pages/barber/collaborators";
 import BarberExpenses from "@/pages/barber/expenses";
 import BarberSettings from "@/pages/barber/settings";
 import BookingPage from "@/pages/client/booking";
@@ -24,6 +25,7 @@ function Router() {
       <Route path="/barber/dashboard" component={BarberDashboard} />
       <Route path="/barber/agenda" component={BarberAgenda} />
       <Route path="/barber/services" component={BarberServices} />
+      <Route path="/barber/collaborators" component={BarberCollaborators} />
       <Route path="/barber/expenses" component={BarberExpenses} />
       <Route path="/barber/settings" component={BarberSettings} />
       

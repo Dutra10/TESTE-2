@@ -398,5 +398,112 @@ export async function registerRoutes(
     }
   });
 
+  // ===== COLLABORATORS ROUTES =====
+
+  // GET /api/collaborators - Get collaborators for barbershop
+  app.get("/api/collaborators", async (req, res) => {
+    try {
+      const barbershopId = req.query.barbershopId as string;
+      
+      if (!barbershopId) {
+        return res.status(400).json({ error: "barbershopId required" });
+      }
+      
+      const collaborators = await storage.getCollaboratorsByBarbershop(barbershopId);
+      console.log(`👥 Fetching ${collaborators.length} collaborators for barbershop ${barbershopId}`);
+      res.json({ collaborators });
+    } catch (err) {
+      console.error("❌ Error fetching collaborators:", err);
+      res.status(500).json({ error: "Failed to fetch collaborators" });
+    }
+  });
+
+  // POST /api/collaborators - Create new collaborator
+  app.post("/api/collaborators", async (req, res) => {
+    try {
+      const { barbershopId, name, slug, phone, email, commissionPercent } = req.body;
+      
+      if (!barbershopId || !name || !slug) {
+        return res.status(400).json({ error: "barbershopId, name and slug required" });
+      }
+      
+      // Check if slug already exists for this barbershop
+      const existing = await storage.getCollaboratorBySlug(barbershopId, slug);
+      if (existing) {
+        return res.status(400).json({ error: "Slug já existe para outro colaborador" });
+      }
+      
+      const newCollaborator = await storage.createCollaborator({
+        barbershopId,
+        name,
+        slug,
+        phone: phone || "",
+        email: email || "",
+        commissionPercent: commissionPercent || 50,
+        active: true
+      });
+      
+      console.log(`✅ Collaborator created: ${newCollaborator.id} for barbershop ${barbershopId}`);
+      res.json({ success: true, collaborator: newCollaborator });
+    } catch (err) {
+      console.error("❌ Error creating collaborator:", err);
+      res.status(500).json({ error: "Failed to create collaborator" });
+    }
+  });
+
+  // PUT /api/collaborators/:id - Update collaborator
+  app.put("/api/collaborators/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { barbershopId, name, slug, phone, email, commissionPercent, active } = req.body;
+      
+      if (!barbershopId) {
+        return res.status(400).json({ error: "barbershopId required" });
+      }
+      
+      const collaborator = await storage.updateCollaborator(id, {
+        name,
+        slug,
+        phone,
+        email,
+        commissionPercent,
+        active
+      });
+      
+      if (!collaborator) {
+        return res.status(404).json({ error: "Collaborator not found" });
+      }
+      
+      console.log(`✅ Collaborator ${id} updated`);
+      res.json({ success: true, collaborator });
+    } catch (err) {
+      console.error("❌ Error updating collaborator:", err);
+      res.status(500).json({ error: "Failed to update collaborator" });
+    }
+  });
+
+  // DELETE /api/collaborators/:id - Delete collaborator
+  app.delete("/api/collaborators/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { barbershopId } = req.body;
+      
+      if (!barbershopId) {
+        return res.status(400).json({ error: "barbershopId required" });
+      }
+      
+      const deleted = await storage.deleteCollaborator(id);
+      if (!deleted) {
+        return res.status(404).json({ error: "Collaborator not found" });
+      }
+      
+      console.log(`🗑️ Collaborator ${id} deleted`);
+      res.json({ success: true });
+    } catch (err) {
+      console.error("❌ Error deleting collaborator:", err);
+      res.status(500).json({ error: "Failed to delete collaborator" });
+    }
+  });
+
   return httpServer;
 }

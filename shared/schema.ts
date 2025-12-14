@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, json } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, json, integer } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -7,6 +7,17 @@ export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   username: text("username").notNull().unique(),
   password: text("password").notNull(),
+});
+
+export const collaborators = pgTable("collaborators", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  barbershopId: varchar("barbershop_id").notNull(),
+  name: text("name").notNull(),
+  slug: text("slug").notNull(),
+  phone: text("phone").default(""),
+  email: text("email").default(""),
+  commissionPercent: integer("commission_percent").default(50),
+  active: json("active").default(true),
 });
 
 export const barbershops = pgTable("barbershops", {
@@ -85,3 +96,16 @@ export type InsertService = z.infer<typeof insertServiceSchema>;
 export type Service = typeof services.$inferSelect;
 export type InsertAppointment = z.infer<typeof insertAppointmentSchema>;
 export type Appointment = typeof appointments.$inferSelect;
+
+export const insertCollaboratorSchema = createInsertSchema(collaborators).pick({
+  barbershopId: true,
+  name: true,
+  slug: true,
+  phone: true,
+  email: true,
+  commissionPercent: true,
+  active: true,
+});
+
+export type InsertCollaborator = z.infer<typeof insertCollaboratorSchema>;
+export type Collaborator = typeof collaborators.$inferSelect;

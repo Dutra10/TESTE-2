@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type Barbershop, type InsertBarbershop, type Service, type InsertService, type Appointment, type InsertAppointment, users, barbershops, services, appointments } from "@shared/schema";
+import { type User, type InsertUser, type Barbershop, type InsertBarbershop, type Service, type InsertService, type Appointment, type InsertAppointment, type Collaborator, type InsertCollaborator, users, barbershops, services, appointments, collaborators } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, ne } from "drizzle-orm";
 
@@ -19,6 +19,11 @@ export interface IStorage {
   getAppointmentsByBarbershop(barbershopId: string): Promise<Appointment[]>;
   createAppointment(appointment: InsertAppointment): Promise<Appointment>;
   updateAppointment(id: string, appointment: Partial<InsertAppointment>): Promise<Appointment | undefined>;
+  getCollaboratorsByBarbershop(barbershopId: string): Promise<Collaborator[]>;
+  getCollaboratorBySlug(barbershopId: string, slug: string): Promise<Collaborator | undefined>;
+  createCollaborator(collaborator: InsertCollaborator): Promise<Collaborator>;
+  updateCollaborator(id: string, collaborator: Partial<InsertCollaborator>): Promise<Collaborator | undefined>;
+  deleteCollaborator(id: string): Promise<boolean>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -149,6 +154,51 @@ export class DatabaseStorage implements IStorage {
       .where(eq(appointments.id, id))
       .returning();
     return updated;
+  }
+
+  async getCollaboratorsByBarbershop(barbershopId: string): Promise<Collaborator[]> {
+    const allCollaborators = await db.select().from(collaborators).where(eq(collaborators.barbershopId, barbershopId));
+    return allCollaborators.filter(c => c.active === true);
+  }
+
+  async getCollaboratorBySlug(barbershopId: string, slug: string): Promise<Collaborator | undefined> {
+    const [collaborator] = await db.select().from(collaborators).where(
+      and(eq(collaborators.barbershopId, barbershopId), eq(collaborators.slug, slug))
+    );
+    return collaborator;
+  }
+
+  async createCollaborator(collaborator: InsertCollaborator): Promise<Collaborator> {
+    const [newCollaborator] = await db.insert(collaborators).values({
+      barbershopId: collaborator.barbershopId,
+      name: collaborator.name,
+      slug: collaborator.slug,
+      phone: collaborator.phone ?? "",
+      email: collaborator.email ?? "",
+      commissionPercent: collaborator.commissionPercent ?? 50,
+      active: collaborator.active ?? true,
+    }).returning();
+    return newCollaborator;
+  }
+
+  async updateCollaborator(id: string, collaborator: Partial<InsertCollaborator>): Promise<Collaborator | undefined> {
+    const [updated] = await db.update(collaborators)
+      .set({
+        ...(collaborator.name && { name: collaborator.name }),
+        ...(collaborator.slug && { slug: collaborator.slug }),
+        ...(collaborator.phone !== undefined && { phone: collaborator.phone }),
+        ...(collaborator.email !== undefined && { email: collaborator.email }),
+        ...(collaborator.commissionPercent !== undefined && { commissionPercent: collaborator.commissionPercent }),
+        ...(collaborator.active !== undefined && { active: collaborator.active }),
+      })
+      .where(eq(collaborators.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteCollaborator(id: string): Promise<boolean> {
+    const result = await db.delete(collaborators).where(eq(collaborators.id, id)).returning();
+    return result.length > 0;
   }
 }
 

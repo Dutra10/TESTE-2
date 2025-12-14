@@ -8,7 +8,8 @@ import {
   Wallet, 
   Settings, 
   LogOut, 
-  Menu
+  Menu,
+  Users
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -31,6 +32,7 @@ export default function BarberLayout({ children }: { children: React.ReactNode }
     { label: "Dashboard", icon: LayoutDashboard, href: "/barber/dashboard" },
     { label: "Agenda", icon: CalendarDays, href: "/barber/agenda" },
     { label: "Serviços", icon: Scissors, href: "/barber/services" },
+    { label: "Colaboradores", icon: Users, href: "/barber/collaborators" },
     { label: "Despesas", icon: Wallet, href: "/barber/expenses" },
     { label: "Configurações", icon: Settings, href: "/barber/settings" },
   ];
