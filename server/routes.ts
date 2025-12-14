@@ -255,6 +255,23 @@ export async function registerRoutes(
     }
   });
 
+  // GET /api/appointments/:id - Get single appointment by ID
+  app.get("/api/appointments/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const appointment = await storage.getAppointmentById(id);
+      
+      if (!appointment) {
+        return res.status(404).json({ error: "Appointment not found" });
+      }
+      
+      res.json({ appointment });
+    } catch (err) {
+      console.error("Error fetching appointment:", err);
+      res.status(500).json({ error: "Failed to fetch appointment" });
+    }
+  });
+
   // PUT /api/appointments/:id - Update appointment status
   app.put("/api/appointments/:id", async (req, res) => {
     try {

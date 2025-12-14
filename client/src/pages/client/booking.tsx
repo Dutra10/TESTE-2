@@ -28,6 +28,8 @@ export default function BookingPage() {
   const [bookedSlots, setBookedSlots] = useState<string[]>([]); // Track booked times
   const [clientName, setClientName] = useState(""); // Client name without account
   const [bookingSuccess, setBookingSuccess] = useState(false); // Track successful booking
+  const [createdAppointmentId, setCreatedAppointmentId] = useState<string | null>(null);
+  const [appointmentStatus, setAppointmentStatus] = useState<'pending' | 'confirmed'>('pending');
 
   const shopSlug = params?.slug;
 
@@ -145,6 +147,35 @@ export default function BookingPage() {
 
     loadData();
   }, [shopSlug]); // Add barbershops to dependencies
+
+  // Poll appointment status when waiting for confirmation
+  useEffect(() => {
+    if (!createdAppointmentId || !bookingSuccess || appointmentStatus === 'confirmed') return;
+
+    const pollStatus = async () => {
+      try {
+        const response = await fetch(`/api/appointments/${createdAppointmentId}`);
+        if (response.ok) {
+          const data = await response.json();
+          if (data.appointment?.status === 'confirmed') {
+            setAppointmentStatus('confirmed');
+            toast({
+              title: "Confirmado!",
+              description: "Seu agendamento foi confirmado pelo barbeiro!",
+            });
+          }
+        }
+      } catch (err) {
+        console.error("Error polling appointment status:", err);
+      }
+    };
+
+    // Poll every 3 seconds
+    const interval = setInterval(pollStatus, 3000);
+    pollStatus(); // Check immediately
+
+    return () => clearInterval(interval);
+  }, [createdAppointmentId, bookingSuccess, appointmentStatus, toast]);
 
   // Steps: 0 = Service, 1 = Date/Time, 2 = Confirm
   const [step, setStep] = useState(0);
@@ -271,6 +302,10 @@ export default function BookingPage() {
       });
 
       if (!response.ok) throw new Error("Erro ao criar agendamento");
+
+      const appointmentData = await response.json();
+      setCreatedAppointmentId(appointmentData.appointment?.id || null);
+      setAppointmentStatus('pending');
 
       toast({
         title: "Solicitação Enviada!",
@@ -560,24 +595,43 @@ export default function BookingPage() {
             </Card>
           )}
 
-          {/* Success State - Pending Confirmation */}
+          {/* Success State - Pending or Confirmed */}
           {bookingSuccess && date && selectedTime && (
-            <Card className="border-yellow-500/50 bg-card/50 animate-in zoom-in-95 duration-500">
+            <Card className={cn(
+              "bg-card/50 animate-in zoom-in-95 duration-500",
+              appointmentStatus === 'confirmed' ? "border-green-500/50" : "border-yellow-500/50"
+            )}>
               <CardContent className="py-12 text-center space-y-6">
                 <div className="flex justify-center">
-                  <div className="flex h-20 w-20 items-center justify-center rounded-full bg-yellow-500/20 text-yellow-500">
-                    <Clock className="h-10 w-10" />
-                  </div>
+                  {appointmentStatus === 'confirmed' ? (
+                    <div className="flex h-20 w-20 items-center justify-center rounded-full bg-green-500/20 text-green-500 animate-in zoom-in-50 duration-300">
+                      <CheckCircle className="h-10 w-10" />
+                    </div>
+                  ) : (
+                    <div className="flex h-20 w-20 items-center justify-center rounded-full bg-yellow-500/20 text-yellow-500">
+                      <Clock className="h-10 w-10" />
+                    </div>
+                  )}
                 </div>
                 <div className="space-y-2">
-                  <h2 className="text-2xl font-bold text-white">Agendamento Solicitado!</h2>
+                  <h2 className="text-2xl font-bold text-white">
+                    {appointmentStatus === 'confirmed' ? 'Agendamento Confirmado!' : 'Agendamento Solicitado!'}
+                  </h2>
                   <p className="text-muted-foreground">
                     Obrigado, <span className="text-white font-medium">{clientName}</span>!
                   </p>
                 </div>
-                <div className="bg-yellow-500/10 border border-yellow-500/20 rounded-lg p-4 max-w-md mx-auto">
-                  <p className="text-sm text-yellow-400 font-medium">
-                    Aguardando confirmação do barbeiro
+                <div className={cn(
+                  "rounded-lg p-4 max-w-md mx-auto",
+                  appointmentStatus === 'confirmed' 
+                    ? "bg-green-500/10 border border-green-500/20" 
+                    : "bg-yellow-500/10 border border-yellow-500/20"
+                )}>
+                  <p className={cn(
+                    "text-sm font-medium",
+                    appointmentStatus === 'confirmed' ? "text-green-400" : "text-yellow-400"
+                  )}>
+                    {appointmentStatus === 'confirmed' ? 'Confirmado pelo barbeiro' : 'Aguardando confirmação do barbeiro'}
                   </p>
                   <p className="text-sm text-muted-foreground mt-2">
                     Dia <span className="font-bold text-white">{format(date, 'dd/MM', { locale: ptBR })}</span> às <span className="font-bold text-white">{selectedTime}</span>
@@ -587,7 +641,9 @@ export default function BookingPage() {
                   </p>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  O barbeiro irá confirmar seu horário em breve.
+                  {appointmentStatus === 'confirmed' 
+                    ? 'Seu horário está garantido. Até lá!' 
+                    : 'O barbeiro irá confirmar seu horário em breve.'}
                 </p>
                 <Button 
                   variant="outline" 
@@ -597,6 +653,8 @@ export default function BookingPage() {
                     setSelectedServices([]);
                     setSelectedTime(null);
                     setClientName("");
+                    setCreatedAppointmentId(null);
+                    setAppointmentStatus('pending');
                   }}
                   className="mt-4"
                 >

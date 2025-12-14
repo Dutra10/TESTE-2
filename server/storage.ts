@@ -20,6 +20,7 @@ export interface IStorage {
   deleteService(id: string): Promise<boolean>;
   getAllAppointments(): Promise<Appointment[]>;
   getAppointmentsByBarbershop(barbershopId: string): Promise<Appointment[]>;
+  getAppointmentById(id: string): Promise<Appointment | undefined>;
   createAppointment(appointment: InsertAppointment): Promise<Appointment>;
   updateAppointment(id: string, appointment: Partial<InsertAppointment>): Promise<Appointment | undefined>;
   getCollaboratorsByBarbershop(barbershopId: string): Promise<Collaborator[]>;
@@ -153,6 +154,11 @@ export class DatabaseStorage implements IStorage {
   async getAppointmentsByBarbershop(barbershopId: string): Promise<Appointment[]> {
     const allAppointments = await db.select().from(appointments).where(eq(appointments.barbershopId, barbershopId));
     return allAppointments.filter(a => a.status !== 'cancelled');
+  }
+
+  async getAppointmentById(id: string): Promise<Appointment | undefined> {
+    const [appointment] = await db.select().from(appointments).where(eq(appointments.id, id));
+    return appointment;
   }
 
   async createAppointment(appointment: InsertAppointment): Promise<Appointment> {
