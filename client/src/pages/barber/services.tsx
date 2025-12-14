@@ -20,8 +20,13 @@ import { Plus, Pencil, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 export default function BarberServices() {
-  const { services, addService, toggleService, deleteService } = useStore();
+  const { services, addService, toggleService, deleteService, currentUser } = useStore();
   const { toast } = useToast();
+  
+  const isCollaborator = currentUser?.collaboratorId != null;
+  const myServices = isCollaborator
+    ? services.filter(s => s.collaboratorId === currentUser.collaboratorId)
+    : services;
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [editingServiceId, setEditingServiceId] = useState<string | null>(null);
@@ -81,23 +86,33 @@ export default function BarberServices() {
     setIsEditOpen(true);
   };
 
-  const handleEditSubmit = (e: React.FormEvent) => {
+  const handleEditSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editService.name || !editService.price || !editingServiceId) return;
 
-    const serviceToUpdate = services.find(s => s.id === editingServiceId);
+    const serviceToUpdate = myServices.find(s => s.id === editingServiceId);
     if (!serviceToUpdate) return;
 
-    // Update service by deleting and re-adding with new data
-    deleteService(editingServiceId);
-    addService({
-      id: editingServiceId,
-      name: editService.name,
-      description: editService.description,
-      price: parseFloat(editService.price),
-      durationMinutes: parseInt(editService.durationMinutes) || 30,
-      active: serviceToUpdate.active,
-    });
+    try {
+      const res = await fetch(`/api/services/${editingServiceId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          barbershopId: serviceToUpdate.barbershopId,
+          collaboratorId: serviceToUpdate.collaboratorId || null,
+          name: editService.name,
+          description: editService.description,
+          price: parseFloat(editService.price),
+          durationMinutes: parseInt(editService.durationMinutes) || 30,
+        })
+      });
+      
+      if (res.ok) {
+        window.location.reload();
+      }
+    } catch (err) {
+      console.error('Error updating service:', err);
+    }
 
     setIsEditOpen(false);
     setEditingServiceId(null);
@@ -242,7 +257,7 @@ export default function BarberServices() {
         </Dialog>
 
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {services.map((service) => (
+          {myServices.map((service) => (
             <Card key={service.id} className={`border-white/5 transition-all ${service.active ? 'bg-card/50' : 'bg-card/20 opacity-70'}`}>
               <CardHeader className="pb-3">
                 <div className="flex justify-between items-start">

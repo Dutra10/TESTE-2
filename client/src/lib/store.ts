@@ -46,6 +46,7 @@ export interface User {
 export interface Service {
   id: string;
   barbershopId: string;
+  collaboratorId?: string;
   name: string;
   description: string;
   price: number;
@@ -480,10 +481,12 @@ export const useStore = create<AppState>()(
         if (!currentUser?.barbershopId) return;
         
         const tempId = Math.random().toString(36).substr(2, 9);
+        const collaboratorId = currentUser.collaboratorId || null;
         const newService: Service = {
           ...service,
           id: tempId,
           barbershopId: currentUser.barbershopId,
+          collaboratorId: collaboratorId || undefined,
           active: true,
         };
         
@@ -496,6 +499,7 @@ export const useStore = create<AppState>()(
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             barbershopId: currentUser.barbershopId,
+            collaboratorId: collaboratorId,
             name: service.name,
             price: service.price,
             durationMinutes: service.durationMinutes,
