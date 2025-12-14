@@ -30,6 +30,8 @@ import { ptBR } from "date-fns/locale";
 import { MoreHorizontal, Check, X, Clock, CheckCircle2, Bell } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 import { useAgendaUpdates } from "@/hooks/useAgendaUpdates";
 
 export default function BarberAgenda() {
@@ -40,6 +42,40 @@ export default function BarberAgenda() {
   const [lastNewAppointment, setLastNewAppointment] = useState<any>(null);
   const [previousAppointmentsCount, setPreviousAppointmentsCount] = useState(0);
   const [newNotificationAppointments, setNewNotificationAppointments] = useState<string[]>([]);
+  const [autoAcceptBookings, setAutoAcceptBookings] = useState(false);
+  const [isUpdatingAutoAccept, setIsUpdatingAutoAccept] = useState(false);
+
+  useEffect(() => {
+    if (currentUser?.barbershopId) {
+      fetch(`/api/barbershops/${currentUser.barbershopId}`)
+        .then(res => res.json())
+        .then(data => {
+          if (data.barbershop) {
+            setAutoAcceptBookings(data.barbershop.autoAcceptBookings || false);
+          }
+        })
+        .catch(err => console.error('Error fetching barbershop:', err));
+    }
+  }, [currentUser?.barbershopId]);
+
+  const handleAutoAcceptToggle = async (checked: boolean) => {
+    if (!currentUser?.barbershopId) return;
+    setIsUpdatingAutoAccept(true);
+    try {
+      const res = await fetch(`/api/barbershops/${currentUser.barbershopId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ autoAcceptBookings: checked })
+      });
+      if (res.ok) {
+        setAutoAcceptBookings(checked);
+      }
+    } catch (err) {
+      console.error('Error updating auto-accept:', err);
+    } finally {
+      setIsUpdatingAutoAccept(false);
+    }
+  };
 
   const handleNewAppointment = useCallback(() => {
     // Trigger a re-render by updating counter
@@ -180,21 +216,39 @@ export default function BarberAgenda() {
             <p className="text-muted-foreground">Gerencie seus agendamentos e atendimentos.</p>
           </div>
           
-          {/* Notification Bell */}
-          <button
-            onClick={() => setShowNotificationModal(true)}
-            className="flex flex-col items-center gap-2 cursor-pointer hover:opacity-80 transition-opacity"
-          >
-            <div className={`relative ${showNotificationPulse ? 'animate-pulse' : ''}`}>
-              <Bell className="h-8 w-8 text-yellow-500" strokeWidth={2} />
-              {pendingCount > 0 && (
-                <span className="absolute -top-2 -right-2 flex h-6 w-6 items-center justify-center rounded-full bg-red-500 text-xs font-bold text-white animate-pulse">
-                  {pendingCount}
-                </span>
-              )}
+          <div className="flex items-center gap-6">
+            <div className="flex items-center gap-3 bg-card/50 border border-white/10 rounded-lg px-4 py-2">
+              <Label htmlFor="auto-accept" className="text-sm text-muted-foreground whitespace-nowrap">
+                Aceitar automaticamente
+              </Label>
+              <Switch
+                id="auto-accept"
+                data-testid="switch-auto-accept"
+                checked={autoAcceptBookings}
+                onCheckedChange={handleAutoAcceptToggle}
+                disabled={isUpdatingAutoAccept}
+              />
+              <span className={`text-xs font-medium ${autoAcceptBookings ? 'text-green-400' : 'text-yellow-400'}`}>
+                {autoAcceptBookings ? 'ATIVO' : 'INATIVO'}
+              </span>
             </div>
-            <p className="text-xs text-muted-foreground">Notificações</p>
-          </button>
+            
+            {/* Notification Bell */}
+            <button
+              onClick={() => setShowNotificationModal(true)}
+              className="flex flex-col items-center gap-2 cursor-pointer hover:opacity-80 transition-opacity"
+            >
+              <div className={`relative ${showNotificationPulse ? 'animate-pulse' : ''}`}>
+                <Bell className="h-8 w-8 text-yellow-500" strokeWidth={2} />
+                {pendingCount > 0 && (
+                  <span className="absolute -top-2 -right-2 flex h-6 w-6 items-center justify-center rounded-full bg-red-500 text-xs font-bold text-white animate-pulse">
+                    {pendingCount}
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-muted-foreground">Notificações</p>
+            </button>
+          </div>
         </div>
 
         <Tabs defaultValue="upcoming" className="space-y-4">

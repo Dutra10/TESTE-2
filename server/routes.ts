@@ -375,15 +375,16 @@ export async function registerRoutes(
       const { id } = req.params;
       const { name, phone, address, description, slug, workingHours, autoAcceptBookings } = req.body;
       
-      const shop = await storage.updateBarbershop(id, {
-        name,
-        phone,
-        address,
-        description,
-        slug,
-        workingHours,
-        autoAcceptBookings
-      });
+      const updateData: Record<string, any> = {};
+      if (name !== undefined) updateData.name = name;
+      if (phone !== undefined) updateData.phone = phone;
+      if (address !== undefined) updateData.address = address;
+      if (description !== undefined) updateData.description = description;
+      if (slug !== undefined) updateData.slug = slug;
+      if (workingHours !== undefined) updateData.workingHours = workingHours;
+      if (autoAcceptBookings !== undefined) updateData.autoAcceptBookings = autoAcceptBookings;
+      
+      const shop = await storage.updateBarbershop(id, updateData);
       
       if (!shop) {
         return res.status(404).json({ error: "Barbershop not found" });
