@@ -85,12 +85,18 @@ export default function BarberAgenda() {
     setTimeout(() => setShowNotificationPulse(false), 1000);
   }, []);
 
-  // Track new appointments for modal
+  // Filter appointments: collaborators see only their own, owners see all
+  const isCollaborator = currentUser?.collaboratorId != null;
+  const myAppointments = isCollaborator 
+    ? appointments.filter(a => a.collaboratorId === currentUser.collaboratorId)
+    : appointments;
+
+  // Track new appointments for modal (using filtered appointments)
   useEffect(() => {
-    const newCount = appointments.length;
+    const newCount = myAppointments.length;
     if (newCount > previousAppointmentsCount && newCount > 0) {
       // Find appointments that are new (not seen before)
-      const newAppts = appointments.filter(a => !newNotificationAppointments.includes(a.id));
+      const newAppts = myAppointments.filter(a => !newNotificationAppointments.includes(a.id));
       
       if (newAppts.length > 0) {
         // Add these to the new notification list
@@ -100,7 +106,7 @@ export default function BarberAgenda() {
       
       setPreviousAppointmentsCount(newCount);
     }
-  }, [appointments, previousAppointmentsCount, newNotificationAppointments]);
+  }, [myAppointments, previousAppointmentsCount, newNotificationAppointments]);
 
   // Close modal handler
   const handleNotificationModalClose = (open: boolean) => {
@@ -110,7 +116,7 @@ export default function BarberAgenda() {
   // Connect to API polling for real-time updates
   useAgendaUpdates(currentUser?.barbershopId || "", handleNewAppointment);
 
-  const sortedAppointments = [...appointments].sort((a, b) => 
+  const sortedAppointments = [...myAppointments].sort((a, b) => 
     new Date(b.date).getTime() - new Date(a.date).getTime()
   );
 
@@ -205,7 +211,7 @@ export default function BarberAgenda() {
     );
   };
 
-  const pendingCount = appointments.filter(a => a.status === 'pending').length;
+  const pendingCount = myAppointments.filter(a => a.status === 'pending').length;
 
   return (
     <BarberLayout>
