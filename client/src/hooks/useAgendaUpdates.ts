@@ -39,8 +39,8 @@ export function useAgendaUpdates(barbershopId: string, onNewAppointment: () => v
     // Poll immediately on mount
     pollAppointments();
 
-    // Then poll every 2 seconds
-    pollingIntervalRef.current = setInterval(pollAppointments, 2000);
+    // Then poll every 10 seconds (reduced from 2s for performance)
+    pollingIntervalRef.current = setInterval(pollAppointments, 10000);
 
     return () => {
       if (pollingIntervalRef.current) {

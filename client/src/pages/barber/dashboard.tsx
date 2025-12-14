@@ -42,7 +42,7 @@ export default function BarberDashboard() {
     return days;
   };
 
-  // Sync expenses from API on mount and auto-refresh every 3 seconds
+  // Sync expenses from API on mount and auto-refresh every 30 seconds
   useEffect(() => {
     if (currentUser?.barbershopId) {
       syncExpensesFromAPI(currentUser.barbershopId);
@@ -52,10 +52,10 @@ export default function BarberDashboard() {
       if (currentUser?.barbershopId) {
         syncExpensesFromAPI(currentUser.barbershopId);
       }
-    }, 3000);
+    }, 30000);
     
     return () => clearInterval(interval);
-  }, [currentUser?.barbershopId, syncExpensesFromAPI, expenses]);
+  }, [currentUser?.barbershopId, syncExpensesFromAPI]);
 
   // --- Stats Calculation ---
   const today = new Date();

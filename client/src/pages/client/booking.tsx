@@ -135,10 +135,10 @@ export default function BookingPage() {
           setLoading(false);
         }
         
-        // Auto-refresh services every 5 seconds
+        // Auto-refresh services every 30 seconds (reduced for performance)
         const servicesInterval = setInterval(() => {
           loadServices(shopSlug);
-        }, 5000);
+        }, 30000);
         
         const barbershopInterval = setInterval(async () => {
           try {
@@ -152,7 +152,7 @@ export default function BookingPage() {
           } catch (err) {
             console.error("Error refreshing barbershop:", err);
           }
-        }, 10000);
+        }, 60000);
         
         return () => {
           clearInterval(servicesInterval);
@@ -240,15 +240,15 @@ export default function BookingPage() {
 
   const timeSlots = generateTimeSlots();
 
-  // Reload booked slots when date changes, and auto-refresh every 5 seconds
+  // Reload booked slots when date changes, and auto-refresh every 15 seconds
   useEffect(() => {
     if (shop?.id && date) {
       loadBookedSlots(shop.id, date);
       
-      // Auto-refresh booked slots every 5 seconds to catch rejections
+      // Auto-refresh booked slots every 15 seconds to catch rejections
       const interval = setInterval(() => {
         loadBookedSlots(shop.id, date);
-      }, 5000);
+      }, 15000);
       
       return () => clearInterval(interval);
     }

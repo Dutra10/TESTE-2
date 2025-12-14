@@ -74,7 +74,7 @@ export default function BarberExpenses() {
     }
   }, [isAddOpen]);
 
-  // Sync expenses from API on mount and auto-refresh every 5 seconds
+  // Sync expenses from API on mount and auto-refresh every 30 seconds
   useEffect(() => {
     if (currentUser?.barbershopId) {
       syncExpensesFromAPI(currentUser.barbershopId);
@@ -84,7 +84,7 @@ export default function BarberExpenses() {
       if (currentUser?.barbershopId) {
         syncExpensesFromAPI(currentUser.barbershopId);
       }
-    }, 5000);
+    }, 30000);
     
     return () => clearInterval(interval);
   }, [currentUser?.barbershopId, syncExpensesFromAPI]);
