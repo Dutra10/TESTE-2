@@ -143,6 +143,7 @@ export async function registerRoutes(
       console.log(`📍 Listing ${barbershops.length} barbershops`);
       res.json({ barbershops });
     } catch (err) {
+      console.error("❌ Error fetching barbershops:", err);
       res.status(500).json({ error: "Failed to fetch barbershops" });
     }
   });
