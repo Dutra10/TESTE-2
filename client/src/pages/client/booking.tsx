@@ -273,8 +273,8 @@ export default function BookingPage() {
       if (!response.ok) throw new Error("Erro ao criar agendamento");
 
       toast({
-        title: "Agendamento Confirmado!",
-        description: `Te esperamos dia ${format(date, 'dd/MM')} às ${selectedTime}.`,
+        title: "Solicitação Enviada!",
+        description: "Aguardando confirmação do barbeiro.",
       });
 
       // Show success state instead of redirecting
@@ -560,29 +560,35 @@ export default function BookingPage() {
             </Card>
           )}
 
-          {/* Success State */}
+          {/* Success State - Pending Confirmation */}
           {bookingSuccess && date && selectedTime && (
-            <Card className="border-green-500/50 bg-card/50 animate-in zoom-in-95 duration-500">
+            <Card className="border-yellow-500/50 bg-card/50 animate-in zoom-in-95 duration-500">
               <CardContent className="py-12 text-center space-y-6">
                 <div className="flex justify-center">
-                  <div className="flex h-20 w-20 items-center justify-center rounded-full bg-green-500/20 text-green-500">
-                    <CheckCircle className="h-10 w-10" />
+                  <div className="flex h-20 w-20 items-center justify-center rounded-full bg-yellow-500/20 text-yellow-500">
+                    <Clock className="h-10 w-10" />
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <h2 className="text-2xl font-bold text-white">Agendamento Confirmado!</h2>
+                  <h2 className="text-2xl font-bold text-white">Agendamento Solicitado!</h2>
                   <p className="text-muted-foreground">
                     Obrigado, <span className="text-white font-medium">{clientName}</span>!
                   </p>
                 </div>
-                <div className="bg-green-500/10 border border-green-500/20 rounded-lg p-4 max-w-md mx-auto">
-                  <p className="text-sm text-green-400">
-                    Te esperamos dia <span className="font-bold">{format(date, 'dd/MM', { locale: ptBR })}</span> às <span className="font-bold">{selectedTime}</span>
+                <div className="bg-yellow-500/10 border border-yellow-500/20 rounded-lg p-4 max-w-md mx-auto">
+                  <p className="text-sm text-yellow-400 font-medium">
+                    Aguardando confirmação do barbeiro
+                  </p>
+                  <p className="text-sm text-muted-foreground mt-2">
+                    Dia <span className="font-bold text-white">{format(date, 'dd/MM', { locale: ptBR })}</span> às <span className="font-bold text-white">{selectedTime}</span>
                   </p>
                   <p className="text-xs text-muted-foreground mt-2">
                     {shop?.name} • {shop?.address}
                   </p>
                 </div>
+                <p className="text-xs text-muted-foreground">
+                  O barbeiro irá confirmar seu horário em breve.
+                </p>
                 <Button 
                   variant="outline" 
                   onClick={() => {
