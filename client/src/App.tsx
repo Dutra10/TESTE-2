@@ -31,6 +31,7 @@ function Router() {
       
       {/* Client Routes */}
       <Route path="/barbearia/:slug/agendar" component={BookingPage} />
+      <Route path="/barbearia/:slug/colaborador/:collaboratorSlug/agendar" component={BookingPage} />
       <Route path="/client/appointments" component={ClientAppointments} />
       <Route path="/client/dashboard" component={() => <Redirect to="/client/appointments" />} />
 

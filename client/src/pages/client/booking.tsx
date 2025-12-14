@@ -17,6 +17,7 @@ import { pt } from "date-fns/locale";
 
 export default function BookingPage() {
   const [, params] = useRoute("/barbearia/:slug/agendar");
+  const [, collaboratorParams] = useRoute("/barbearia/:slug/colaborador/:collaboratorSlug/agendar");
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   
@@ -30,8 +31,11 @@ export default function BookingPage() {
   const [bookingSuccess, setBookingSuccess] = useState(false); // Track successful booking
   const [createdAppointmentId, setCreatedAppointmentId] = useState<string | null>(null);
   const [appointmentStatus, setAppointmentStatus] = useState<'pending' | 'confirmed'>('pending');
+  const [collaborator, setCollaborator] = useState<any>(null); // Track collaborator for booking
 
-  const shopSlug = params?.slug;
+  // Get slug from either route
+  const shopSlug = params?.slug || collaboratorParams?.slug;
+  const collaboratorSlug = collaboratorParams?.collaboratorSlug;
 
   // Function to load services from backend
   const loadServices = async (slug: string) => {
@@ -80,7 +84,7 @@ export default function BookingPage() {
     setRefreshing(false);
   };
 
-  // Load barbershop and services on mount
+  // Load barbershop, collaborator (if present), and services on mount
   useEffect(() => {
     const loadData = async () => {
       if (!shopSlug) {
@@ -90,32 +94,48 @@ export default function BookingPage() {
       }
 
       try {
-        // ALWAYS fetch from backend to get the most recent data
-        // This ensures clients see updated phone/address when barber changes settings
-        const shopRes = await fetch(`/api/barbershops/${shopSlug}`);
-        if (!shopRes.ok) {
-          console.error("Barbershop not found:", shopSlug);
-          setError(true);
+        // If collaboratorSlug is present, load collaborator first
+        if (collaboratorSlug) {
+          const collabRes = await fetch(`/api/collaborators/by-slug/${shopSlug}/${collaboratorSlug}`);
+          if (!collabRes.ok) {
+            console.error("Collaborator not found:", collaboratorSlug);
+            setError(true);
+            setLoading(false);
+            return;
+          }
+          
+          const collabData = await collabRes.json();
+          setCollaborator(collabData.collaborator);
+          setShop(collabData.barbershop);
+          
+          // Load services using the barbershop slug
+          await loadServices(shopSlug);
           setLoading(false);
-          return;
+          
+          console.log(`✅ Loaded collaborator: ${collabData.collaborator.name}`);
+        } else {
+          // Regular barbershop booking (no collaborator)
+          const shopRes = await fetch(`/api/barbershops/${shopSlug}`);
+          if (!shopRes.ok) {
+            console.error("Barbershop not found:", shopSlug);
+            setError(true);
+            setLoading(false);
+            return;
+          }
+          
+          const shopData = await shopRes.json();
+          if (!shopData.barbershop) {
+            setError(true);
+            setLoading(false);
+            return;
+          }
+          
+          setShop(shopData.barbershop);
+          await loadServices(shopSlug);
+          setLoading(false);
         }
         
-        const shopData = await shopRes.json();
-        if (!shopData.barbershop) {
-          setError(true);
-          setLoading(false);
-          return;
-        }
-        
-        setShop(shopData.barbershop);
-
-        // Load services
-        await loadServices(shopSlug);
-        
-        setLoading(false);
-        
-        // Auto-refresh services every 5 seconds to catch when barber enables/disables services
-        // Also refresh barbershop data every 10 seconds to get updated phone/address
+        // Auto-refresh services every 5 seconds
         const servicesInterval = setInterval(() => {
           loadServices(shopSlug);
         }, 5000);
@@ -146,7 +166,7 @@ export default function BookingPage() {
     };
 
     loadData();
-  }, [shopSlug]); // Add barbershops to dependencies
+  }, [shopSlug, collaboratorSlug]);
 
   // Poll appointment status when waiting for confirmation
   useEffect(() => {
@@ -287,16 +307,18 @@ export default function BookingPage() {
 
     try {
       // Send appointment to backend API (no account required)
+      // CRITICAL: Pass collaboratorId if booking through collaborator link
       const response = await fetch("/api/appointments", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           barbershopId: shop.id,
+          collaboratorId: collaborator?.id || null,
           clientId: `guest-${Date.now()}`, // Guest client ID
           clientName: clientName.trim(),
           serviceIds: selectedServices.map(s => s.id),
           date: appointmentDate.toISOString(),
-          notes: "Agendado via site",
+          notes: collaborator ? `Agendado com ${collaborator.name}` : "Agendado via site",
           price: selectedServices.reduce((sum: number, s: any) => sum + s.price, 0),
         }),
       });
@@ -355,6 +377,11 @@ export default function BookingPage() {
           {/* Header */}
           <div>
             <h1 className="text-3xl font-bold font-heading uppercase text-primary">{shop.name}</h1>
+            {collaborator && (
+              <div className="mt-2 bg-primary/10 border border-primary/30 rounded-lg p-3">
+                <p className="text-primary font-medium">Agendando com: {collaborator.name}</p>
+              </div>
+            )}
             <p className="text-muted-foreground mt-2">{shop.description}</p>
             <p className="text-sm text-muted-foreground mt-1">{shop.address}</p>
           </div>

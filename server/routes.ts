@@ -636,6 +636,39 @@ export async function registerRoutes(
     }
   });
 
+  // GET /api/collaborators/by-slug/:barbershopSlug/:collaboratorSlug - Get collaborator by slug
+  app.get("/api/collaborators/by-slug/:barbershopSlug/:collaboratorSlug", async (req, res) => {
+    try {
+      const { barbershopSlug, collaboratorSlug } = req.params;
+      
+      // First, get the barbershop by slug
+      const barbershop = await storage.getBarbershopBySlug(barbershopSlug);
+      if (!barbershop) {
+        return res.status(404).json({ error: "Barbearia não encontrada" });
+      }
+      
+      // Then, get the collaborator by slug within that barbershop
+      const collaborator = await storage.getCollaboratorBySlug(barbershop.id, collaboratorSlug);
+      if (!collaborator || !collaborator.active) {
+        return res.status(404).json({ error: "Colaborador não encontrado" });
+      }
+      
+      console.log(`👤 Found collaborator ${collaborator.name} for barbershop ${barbershop.name}`);
+      res.json({ 
+        collaborator: {
+          id: collaborator.id,
+          barbershopId: collaborator.barbershopId,
+          name: collaborator.name,
+          slug: collaborator.slug
+        },
+        barbershop: barbershop
+      });
+    } catch (err) {
+      console.error("❌ Error fetching collaborator by slug:", err);
+      res.status(500).json({ error: "Failed to fetch collaborator" });
+    }
+  });
+
   // POST /api/collaborators - Create new collaborator
   app.post("/api/collaborators", async (req, res) => {
     try {
