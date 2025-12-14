@@ -125,6 +125,7 @@ interface AppState {
   
   // Actions
   registerAccount: (account: RegisteredAccount) => Promise<{ success: boolean; barbershopSlug?: string }>;
+  login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
   loginAsBarber: (email: string, password: string) => boolean;
   loginAsClient: (email: string, password: string) => boolean;
   loginAsCollaborator: (email: string, password: string) => Promise<boolean>;
@@ -244,6 +245,92 @@ export const useStore = create<AppState>()(
           registeredAccounts: [...state.registeredAccounts, accountWithShop]
         }));
         return { success: true, barbershopSlug };
+      },
+
+      login: async (email, password) => {
+        try {
+          const res = await fetch('/api/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password })
+          });
+          
+          if (!res.ok) {
+            const error = await res.json();
+            return { success: false, error: error.error || 'Erro ao fazer login' };
+          }
+          
+          const data = await res.json();
+          const { role, user } = data;
+          
+          set({
+            services: [],
+            appointments: [],
+            expenses: [],
+            currentUser: {
+              id: user.id,
+              name: user.name,
+              email: user.email,
+              role: role as UserRole,
+              barbershopId: user.barbershopId,
+              collaboratorId: user.collaboratorId,
+            },
+          });
+          
+          // Sync barbershop data if user has one
+          if (user.barbershopId) {
+            fetch(`/api/barbershops`)
+              .then(res => res.json())
+              .then(data => {
+                if (data.barbershops && Array.isArray(data.barbershops)) {
+                  const backendBarbershop = data.barbershops.find((s: any) => s.id === user.barbershopId);
+                  if (backendBarbershop) {
+                    set((state) => ({
+                      barbershops: [backendBarbershop]
+                    }));
+                  }
+                }
+              })
+              .catch(err => console.error('❌ Error syncing barbershop:', err));
+
+            fetch(`/api/services/${user.barbershopId}`)
+              .then(res => res.json())
+              .then(data => {
+                if (data.services && Array.isArray(data.services)) {
+                  set((state) => ({
+                    services: data.services
+                  }));
+                }
+              })
+              .catch(err => console.error('❌ Error syncing services:', err));
+
+            fetch(`/api/appointments?barbershopId=${user.barbershopId}`)
+              .then(res => res.json())
+              .then(data => {
+                if (data.appointments && Array.isArray(data.appointments)) {
+                  set((state) => ({
+                    appointments: data.appointments
+                  }));
+                }
+              })
+              .catch(err => console.error('❌ Error syncing appointments:', err));
+
+            fetch(`/api/expenses?barbershopId=${user.barbershopId}`)
+              .then(res => res.json())
+              .then(data => {
+                if (data.expenses && Array.isArray(data.expenses)) {
+                  set((state) => ({
+                    expenses: data.expenses
+                  }));
+                }
+              })
+              .catch(err => console.error('❌ Error syncing expenses:', err));
+          }
+          
+          return { success: true };
+        } catch (err) {
+          return { success: false, error: 'Erro de conexão' };
+        }
       },
 
       loginAsBarber: (email, password) => {
