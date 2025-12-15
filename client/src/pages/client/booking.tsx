@@ -108,11 +108,15 @@ export default function BookingPage() {
     }
   };
 
-  // Refresh services manually
+  // Refresh services manually - respects collaborator selection
   const handleRefreshServices = async () => {
     if (!shopSlug) return;
     setRefreshing(true);
-    await loadServices(shopSlug);
+    if (collaborator?.id) {
+      await loadCollaboratorServices(collaborator.id);
+    } else {
+      await loadServices(shopSlug);
+    }
     setRefreshing(false);
   };
 
@@ -140,8 +144,8 @@ export default function BookingPage() {
           setCollaborator(collabData.collaborator);
           setShop(collabData.barbershop);
           
-          // Load services using the barbershop slug
-          await loadServices(shopSlug);
+          // Load ONLY the collaborator's services
+          await loadCollaboratorServices(collabData.collaborator.id);
           setLoading(false);
           
           console.log(`✅ Loaded collaborator: ${collabData.collaborator.name}`);
@@ -163,23 +167,22 @@ export default function BookingPage() {
           }
           
           setShop(shopData.barbershop);
-          await loadServices(shopSlug);
           
           // Load collaborators for selection
           const collabs = await loadCollaborators(shopSlug);
           if (collabs.length > 0) {
             setShowCollaboratorSelection(true);
             setStep(-1); // Start at collaborator selection step
+            // Don't load services yet - wait for collaborator selection
+          } else {
+            // No collaborators, load all barbershop services
+            await loadServices(shopSlug);
           }
           
           setLoading(false);
         }
         
-        // Auto-refresh services every 30 seconds (reduced for performance)
-        const servicesInterval = setInterval(() => {
-          loadServices(shopSlug);
-        }, 30000);
-        
+        // Auto-refresh barbershop info only (not services - those depend on collaborator)
         const barbershopInterval = setInterval(async () => {
           try {
             const res = await fetch(`/api/barbershops/${shopSlug}`);
@@ -195,7 +198,6 @@ export default function BookingPage() {
         }, 60000);
         
         return () => {
-          clearInterval(servicesInterval);
           clearInterval(barbershopInterval);
         };
       } catch (err) {
