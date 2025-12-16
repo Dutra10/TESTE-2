@@ -7,7 +7,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
-import { Users, Plus, Trash2, Edit, Phone, Mail, Percent, Link, Copy, Eye, DollarSign, TrendingUp, ArrowRightLeft } from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Users, Plus, Trash2, Edit, Phone, Mail, Percent, Link, Copy, Eye, DollarSign, TrendingUp, ArrowRightLeft, Camera } from "lucide-react";
 
 interface Collaborator {
   id: string;
@@ -18,6 +19,8 @@ interface Collaborator {
   email: string;
   commissionPercent: number;
   active: boolean;
+  isOwner?: boolean;
+  avatarUrl?: string;
 }
 
 interface RevenueData {
@@ -27,10 +30,22 @@ interface RevenueData {
   appointmentsCount: number;
 }
 
+interface CollaboratorSummary {
+  collaboratorId: string;
+  collaboratorName: string;
+  isOwner: boolean;
+  commissionPercent: number;
+  revenue: number;
+  commission: number;
+  toTransfer: number;
+  appointmentsCount: number;
+}
+
 export default function BarberCollaborators() {
-  const { currentUser, appointments } = useStore();
+  const { currentUser } = useStore();
   const { toast } = useToast();
   const [collaborators, setCollaborators] = useState<Collaborator[]>([]);
+  const [summaryData, setSummaryData] = useState<CollaboratorSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingCollaborator, setEditingCollaborator] = useState<Collaborator | null>(null);
@@ -44,16 +59,24 @@ export default function BarberCollaborators() {
     phone: "",
     email: "",
     password: "",
-    commissionPercent: 50
+    commissionPercent: 50,
+    avatarUrl: ""
   });
 
   const fetchCollaborators = async () => {
     if (!currentUser?.barbershopId) return;
     
     try {
-      const res = await fetch(`/api/collaborators?barbershopId=${currentUser.barbershopId}`);
-      const data = await res.json();
-      setCollaborators(data.collaborators || []);
+      const [collabRes, summaryRes] = await Promise.all([
+        fetch(`/api/collaborators?barbershopId=${currentUser.barbershopId}`),
+        fetch(`/api/collaborators/summary?barbershopId=${currentUser.barbershopId}`)
+      ]);
+      
+      const collabData = await collabRes.json();
+      const summaryDataRes = await summaryRes.json();
+      
+      setCollaborators(collabData.collaborators || []);
+      setSummaryData(summaryDataRes.summary || []);
     } catch (err) {
       console.error("Error fetching collaborators:", err);
     } finally {
@@ -121,7 +144,7 @@ export default function BarberCollaborators() {
       
       setDialogOpen(false);
       setEditingCollaborator(null);
-      setFormData({ name: "", slug: "", phone: "", email: "", password: "", commissionPercent: 50 });
+      setFormData({ name: "", slug: "", phone: "", email: "", password: "", commissionPercent: 50, avatarUrl: "" });
       fetchCollaborators();
     } catch (err) {
       toast({
@@ -140,7 +163,8 @@ export default function BarberCollaborators() {
       phone: collaborator.phone || "",
       email: collaborator.email || "",
       password: "",
-      commissionPercent: collaborator.commissionPercent || 50
+      commissionPercent: collaborator.commissionPercent || 50,
+      avatarUrl: collaborator.avatarUrl || ""
     });
     setDialogOpen(true);
   };
@@ -184,26 +208,28 @@ export default function BarberCollaborators() {
 
   const openNewDialog = () => {
     setEditingCollaborator(null);
-    setFormData({ name: "", slug: "", phone: "", email: "", password: "", commissionPercent: 50 });
+    setFormData({ name: "", slug: "", phone: "", email: "", password: "", commissionPercent: 50, avatarUrl: "" });
     setDialogOpen(true);
   };
 
   const handleViewRevenue = (collaborator: Collaborator) => {
-    const collabAppointments = appointments.filter(
-      a => a.collaboratorId === collaborator.id && a.status === 'completed'
-    );
+    const summary = summaryData.find(s => s.collaboratorId === collaborator.id);
     
-    const revenue = collabAppointments.reduce((sum, a) => sum + a.price, 0);
-    const commissionPercent = collaborator.commissionPercent || 50;
-    const commission = revenue * (commissionPercent / 100);
-    const toTransfer = revenue - commission;
-    
-    setRevenueData({
-      revenue,
-      commission,
-      toTransfer,
-      appointmentsCount: collabAppointments.length
-    });
+    if (summary) {
+      setRevenueData({
+        revenue: summary.revenue,
+        commission: summary.commission,
+        toTransfer: summary.toTransfer,
+        appointmentsCount: summary.appointmentsCount
+      });
+    } else {
+      setRevenueData({
+        revenue: 0,
+        commission: 0,
+        toTransfer: 0,
+        appointmentsCount: 0
+      });
+    }
     setSelectedCollaborator(collaborator);
     setRevenueDialogOpen(true);
   };
@@ -314,6 +340,28 @@ export default function BarberCollaborators() {
                   </p>
                 </div>
                 
+                <div className="space-y-2">
+                  <Label htmlFor="avatarUrl">Foto do Profissional (URL)</Label>
+                  <div className="flex items-center gap-3">
+                    <Avatar className="h-12 w-12">
+                      <AvatarImage src={formData.avatarUrl} alt={formData.name} />
+                      <AvatarFallback className="bg-primary/20 text-primary">
+                        {formData.name ? formData.name.charAt(0).toUpperCase() : <Camera className="h-5 w-5" />}
+                      </AvatarFallback>
+                    </Avatar>
+                    <Input
+                      id="avatarUrl"
+                      value={formData.avatarUrl}
+                      onChange={(e) => setFormData({ ...formData, avatarUrl: e.target.value })}
+                      placeholder="https://exemplo.com/foto.jpg"
+                      data-testid="input-collaborator-avatar"
+                    />
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Cole a URL de uma foto do profissional
+                  </p>
+                </div>
+                
                 <div className="flex gap-2 pt-4">
                   <Button type="submit" className="flex-1" data-testid="button-save-collaborator">
                     {editingCollaborator ? "Salvar" : "Criar"}
@@ -351,7 +399,20 @@ export default function BarberCollaborators() {
               <Card key={collaborator.id} className="bg-card/50 border-white/5" data-testid={`card-collaborator-${collaborator.id}`}>
                 <CardHeader className="pb-2">
                   <div className="flex items-start justify-between">
-                    <CardTitle className="text-lg text-white">{collaborator.name}</CardTitle>
+                    <div className="flex items-center gap-3">
+                      <Avatar className="h-10 w-10">
+                        <AvatarImage src={collaborator.avatarUrl} alt={collaborator.name} />
+                        <AvatarFallback className="bg-primary/20 text-primary font-semibold">
+                          {collaborator.name.charAt(0).toUpperCase()}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div>
+                        <CardTitle className="text-lg text-white">{collaborator.name}</CardTitle>
+                        {collaborator.isOwner && (
+                          <span className="text-xs text-primary">Proprietário</span>
+                        )}
+                      </div>
+                    </div>
                     <div className="flex gap-1">
                       <Button
                         variant="ghost"

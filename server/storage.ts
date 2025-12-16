@@ -239,6 +239,7 @@ export class DatabaseStorage implements IStorage {
       commissionPercent: collaborator.commissionPercent ?? 50,
       active: collaborator.active ?? true,
       isOwner: collaborator.isOwner ?? false,
+      avatarUrl: collaborator.avatarUrl ?? "",
     }).returning();
     return newCollaborator;
   }
@@ -257,6 +258,7 @@ export class DatabaseStorage implements IStorage {
         ...(hashedPassword && { password: hashedPassword }),
         ...(collaborator.commissionPercent !== undefined && { commissionPercent: collaborator.commissionPercent }),
         ...(collaborator.active !== undefined && { active: collaborator.active }),
+        ...(collaborator.avatarUrl !== undefined && { avatarUrl: collaborator.avatarUrl }),
       })
       .where(eq(collaborators.id, id))
       .returning();

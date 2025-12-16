@@ -721,6 +721,57 @@ export async function registerRoutes(
     }
   });
 
+  // GET /api/collaborators/summary - Get financial summary for all collaborators (owner only)
+  app.get("/api/collaborators/summary", async (req, res) => {
+    try {
+      const barbershopId = req.query.barbershopId as string;
+      
+      if (!barbershopId) {
+        return res.status(400).json({ error: "barbershopId required" });
+      }
+      
+      // Get all collaborators for this barbershop
+      const allCollaborators = await storage.getCollaboratorsByBarbershop(barbershopId);
+      
+      // Get all completed appointments for this barbershop
+      const appointments = await storage.getAppointmentsByBarbershop(barbershopId);
+      const completedAppointments = appointments.filter(a => a.status === 'completed');
+      
+      // Calculate summary for each collaborator
+      const summary = allCollaborators.map(collaborator => {
+        const collabAppointments = completedAppointments.filter(
+          a => a.collaboratorId === collaborator.id
+        );
+        
+        const revenue = collabAppointments.reduce((sum, a) => {
+          const price = typeof a.price === 'number' ? a.price : Number(a.price) || 0;
+          return sum + price;
+        }, 0);
+        
+        const commissionPercent = collaborator.commissionPercent || 50;
+        const commission = revenue * (commissionPercent / 100);
+        const toTransfer = revenue - commission;
+        
+        return {
+          collaboratorId: collaborator.id,
+          collaboratorName: collaborator.name,
+          isOwner: collaborator.isOwner,
+          commissionPercent,
+          revenue,
+          commission,
+          toTransfer,
+          appointmentsCount: collabAppointments.length
+        };
+      });
+      
+      console.log(`📊 Financial summary for ${summary.length} collaborators in barbershop ${barbershopId}`);
+      res.json({ summary });
+    } catch (err) {
+      console.error("❌ Error fetching collaborators summary:", err);
+      res.status(500).json({ error: "Failed to fetch collaborators summary" });
+    }
+  });
+
   // GET /api/collaborators/by-slug/:barbershopSlug/:collaboratorSlug - Get collaborator by slug
   app.get("/api/collaborators/by-slug/:barbershopSlug/:collaboratorSlug", async (req, res) => {
     try {
@@ -757,7 +808,7 @@ export async function registerRoutes(
   // POST /api/collaborators - Create new collaborator
   app.post("/api/collaborators", async (req, res) => {
     try {
-      const { barbershopId, name, slug, phone, email, password, commissionPercent } = req.body;
+      const { barbershopId, name, slug, phone, email, password, commissionPercent, avatarUrl } = req.body;
       
       if (!barbershopId || !name || !slug) {
         return res.status(400).json({ error: "barbershopId, name and slug required" });
@@ -781,7 +832,8 @@ export async function registerRoutes(
         email: email || "",
         password: password || "",
         commissionPercent: commissionPercent || 50,
-        active: true
+        active: true,
+        avatarUrl: avatarUrl || ""
       });
       
       console.log(`✅ Collaborator created: ${newCollaborator.id} for barbershop ${barbershopId}`);
@@ -797,7 +849,7 @@ export async function registerRoutes(
   app.put("/api/collaborators/:id", async (req, res) => {
     try {
       const { id } = req.params;
-      const { barbershopId, name, slug, phone, email, password, commissionPercent, active } = req.body;
+      const { barbershopId, name, slug, phone, email, password, commissionPercent, active, avatarUrl } = req.body;
       
       if (!barbershopId) {
         return res.status(400).json({ error: "barbershopId required" });
@@ -810,7 +862,8 @@ export async function registerRoutes(
         email,
         ...(password && { password }),
         commissionPercent,
-        active
+        active,
+        avatarUrl
       });
       
       if (!collaborator) {
