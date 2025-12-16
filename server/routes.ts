@@ -119,7 +119,25 @@ export async function registerRoutes(
       // Update user with barbershopId
       await storage.updateUser(user.id, { barbershopId: barbershop.id });
       
-      console.log(`✅ New barber registered: ${user.email} with shop ${barbershop.name}`);
+      // Create owner as collaborator (so owner can receive appointments)
+      const ownerSlug = name.toLowerCase()
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/(^-|-$)/g, '');
+      
+      const ownerCollaborator = await storage.createCollaborator({
+        barbershopId: barbershop.id,
+        name: name,
+        slug: ownerSlug,
+        phone: '',
+        email: email,
+        password: '', // Owner logs in via users table
+        commissionPercent: 100,
+        active: true,
+        isOwner: true,
+      });
+      
+      console.log(`✅ New barber registered: ${user.email} with shop ${barbershop.name}, owner collaborator: ${ownerCollaborator.id}`);
       
       res.json({
         success: true,
@@ -156,7 +174,14 @@ export async function registerRoutes(
       if (user) {
         const isValid = await bcrypt.compare(password, user.password);
         if (isValid) {
-          console.log(`✅ Barber logged in: ${user.email}`);
+          // Get owner's collaborator record to get their collaboratorId
+          let collaboratorId = null;
+          if (user.barbershopId) {
+            const ownerCollab = await storage.getOwnerCollaborator(user.barbershopId);
+            collaboratorId = ownerCollab?.id || null;
+          }
+          
+          console.log(`✅ Barber logged in: ${user.email}, collaboratorId: ${collaboratorId}`);
           return res.json({
             success: true,
             role: 'barber',
@@ -165,6 +190,7 @@ export async function registerRoutes(
               email: user.email,
               name: user.name,
               barbershopId: user.barbershopId,
+              collaboratorId: collaboratorId,
             }
           });
         }

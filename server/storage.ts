@@ -27,6 +27,7 @@ export interface IStorage {
   getCollaboratorsByBarbershop(barbershopId: string): Promise<Collaborator[]>;
   getCollaboratorBySlug(barbershopId: string, slug: string): Promise<Collaborator | undefined>;
   getCollaboratorByEmail(email: string): Promise<Collaborator | undefined>;
+  getOwnerCollaborator(barbershopId: string): Promise<Collaborator | undefined>;
   createCollaborator(collaborator: InsertCollaborator): Promise<Collaborator>;
   updateCollaborator(id: string, collaborator: Partial<InsertCollaborator>): Promise<Collaborator | undefined>;
   updateCollaboratorPassword(id: string, hashedPassword: string): Promise<void>;
@@ -214,6 +215,15 @@ export class DatabaseStorage implements IStorage {
     return collaborator;
   }
 
+  async getOwnerCollaborator(barbershopId: string): Promise<Collaborator | undefined> {
+    const [collaborator] = await db.select().from(collaborators)
+      .where(and(
+        eq(collaborators.barbershopId, barbershopId),
+        eq(collaborators.isOwner, true)
+      ));
+    return collaborator;
+  }
+
   async createCollaborator(collaborator: InsertCollaborator): Promise<Collaborator> {
     const hashedPassword = collaborator.password 
       ? await bcrypt.hash(collaborator.password, 10) 
@@ -228,6 +238,7 @@ export class DatabaseStorage implements IStorage {
       password: hashedPassword,
       commissionPercent: collaborator.commissionPercent ?? 50,
       active: collaborator.active ?? true,
+      isOwner: collaborator.isOwner ?? false,
     }).returning();
     return newCollaborator;
   }
