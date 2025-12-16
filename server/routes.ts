@@ -866,7 +866,7 @@ export async function registerRoutes(
   // POST /api/collaborators - Create new collaborator
   app.post("/api/collaborators", async (req, res) => {
     try {
-      const { barbershopId, name, slug, phone, email, password, commissionPercent, avatarUrl } = req.body;
+      const { barbershopId, name, slug, phone, email, password, commissionPercent, avatarUrl, autoAcceptAppointments } = req.body;
       
       if (!barbershopId || !name || !slug) {
         return res.status(400).json({ error: "barbershopId, name and slug required" });
@@ -891,7 +891,8 @@ export async function registerRoutes(
         password: password || "",
         commissionPercent: commissionPercent || 50,
         active: true,
-        avatarUrl: avatarUrl || ""
+        avatarUrl: avatarUrl || "",
+        autoAcceptAppointments: autoAcceptAppointments || false
       });
       
       console.log(`✅ Collaborator created: ${newCollaborator.id} for barbershop ${barbershopId}`);
@@ -907,7 +908,7 @@ export async function registerRoutes(
   app.put("/api/collaborators/:id", async (req, res) => {
     try {
       const { id } = req.params;
-      const { barbershopId, name, slug, phone, email, password, commissionPercent, active, avatarUrl } = req.body;
+      const { barbershopId, name, slug, phone, email, password, commissionPercent, active, avatarUrl, autoAcceptAppointments } = req.body;
       
       if (!barbershopId) {
         return res.status(400).json({ error: "barbershopId required" });
@@ -921,7 +922,8 @@ export async function registerRoutes(
         ...(password && { password }),
         commissionPercent,
         active,
-        avatarUrl
+        avatarUrl,
+        autoAcceptAppointments
       });
       
       if (!collaborator) {

@@ -126,6 +126,7 @@ export const insertCollaboratorSchema = createInsertSchema(collaborators).pick({
   active: true,
   isOwner: true,
   avatarUrl: true,
+  autoAcceptAppointments: true,
 });
 
 export type InsertCollaborator = z.infer<typeof insertCollaboratorSchema>;

@@ -8,7 +8,8 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Users, Plus, Trash2, Edit, Phone, Mail, Percent, Link, Copy, Eye, DollarSign, TrendingUp, ArrowRightLeft, Camera, Upload, Loader2 } from "lucide-react";
+import { Users, Plus, Trash2, Edit, Phone, Mail, Percent, Link, Copy, Eye, DollarSign, TrendingUp, ArrowRightLeft, Camera, Upload, Loader2, CheckCircle } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
 
 interface Collaborator {
   id: string;
@@ -21,6 +22,7 @@ interface Collaborator {
   active: boolean;
   isOwner?: boolean;
   avatarUrl?: string;
+  autoAcceptAppointments?: boolean;
 }
 
 interface RevenueData {
@@ -60,7 +62,8 @@ export default function BarberCollaborators() {
     email: "",
     password: "",
     commissionPercent: 50,
-    avatarUrl: ""
+    avatarUrl: "",
+    autoAcceptAppointments: false
   });
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -193,7 +196,7 @@ export default function BarberCollaborators() {
       
       setDialogOpen(false);
       setEditingCollaborator(null);
-      setFormData({ name: "", slug: "", phone: "", email: "", password: "", commissionPercent: 50, avatarUrl: "" });
+      setFormData({ name: "", slug: "", phone: "", email: "", password: "", commissionPercent: 50, avatarUrl: "", autoAcceptAppointments: false });
       fetchCollaborators();
     } catch (err) {
       toast({
@@ -213,7 +216,8 @@ export default function BarberCollaborators() {
       email: collaborator.email || "",
       password: "",
       commissionPercent: collaborator.commissionPercent || 50,
-      avatarUrl: collaborator.avatarUrl || ""
+      avatarUrl: collaborator.avatarUrl || "",
+      autoAcceptAppointments: collaborator.autoAcceptAppointments || false
     });
     setDialogOpen(true);
   };
@@ -257,7 +261,7 @@ export default function BarberCollaborators() {
 
   const openNewDialog = () => {
     setEditingCollaborator(null);
-    setFormData({ name: "", slug: "", phone: "", email: "", password: "", commissionPercent: 50, avatarUrl: "" });
+    setFormData({ name: "", slug: "", phone: "", email: "", password: "", commissionPercent: 50, avatarUrl: "", autoAcceptAppointments: false });
     setDialogOpen(true);
   };
 
@@ -442,6 +446,21 @@ export default function BarberCollaborators() {
                   </div>
                 </div>
                 
+                <div className="flex items-center justify-between rounded-lg border border-white/10 p-4">
+                  <div className="space-y-0.5">
+                    <Label htmlFor="autoAccept" className="text-base">Aceitar Agendamentos Automaticamente</Label>
+                    <p className="text-xs text-muted-foreground">
+                      Quando ativado, novos agendamentos serão confirmados automaticamente
+                    </p>
+                  </div>
+                  <Switch
+                    id="autoAccept"
+                    checked={formData.autoAcceptAppointments}
+                    onCheckedChange={(checked) => setFormData({ ...formData, autoAcceptAppointments: checked })}
+                    data-testid="switch-auto-accept"
+                  />
+                </div>
+                
                 <div className="flex gap-2 pt-4">
                   <Button type="submit" className="flex-1" data-testid="button-save-collaborator">
                     {editingCollaborator ? "Salvar" : "Criar"}
@@ -542,6 +561,12 @@ export default function BarberCollaborators() {
                   <div className="flex items-center gap-2 text-sm">
                     <Percent className="h-4 w-4 text-primary" />
                     <span className="text-primary font-semibold">{collaborator.commissionPercent}% comissão</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-sm">
+                    <CheckCircle className={`h-4 w-4 ${collaborator.autoAcceptAppointments ? 'text-green-500' : 'text-muted-foreground'}`} />
+                    <span className={collaborator.autoAcceptAppointments ? 'text-green-500' : 'text-muted-foreground'}>
+                      {collaborator.autoAcceptAppointments ? 'Aceita automaticamente' : 'Confirmação manual'}
+                    </span>
                   </div>
                   <div className="pt-2 border-t border-white/10">
                     <div className="flex items-center justify-between">

@@ -24,6 +24,7 @@ export interface IStorage {
   getAppointmentById(id: string): Promise<Appointment | undefined>;
   createAppointment(appointment: InsertAppointment): Promise<Appointment>;
   updateAppointment(id: string, appointment: Partial<InsertAppointment>): Promise<Appointment | undefined>;
+  getCollaborator(id: string): Promise<Collaborator | undefined>;
   getCollaboratorsByBarbershop(barbershopId: string): Promise<Collaborator[]>;
   getCollaboratorBySlug(barbershopId: string, slug: string): Promise<Collaborator | undefined>;
   getCollaboratorByEmail(email: string): Promise<Collaborator | undefined>;
@@ -198,6 +199,11 @@ export class DatabaseStorage implements IStorage {
     return updated;
   }
 
+  async getCollaborator(id: string): Promise<Collaborator | undefined> {
+    const [collaborator] = await db.select().from(collaborators).where(eq(collaborators.id, id));
+    return collaborator;
+  }
+
   async getCollaboratorsByBarbershop(barbershopId: string): Promise<Collaborator[]> {
     const allCollaborators = await db.select().from(collaborators).where(eq(collaborators.barbershopId, barbershopId));
     return allCollaborators.filter(c => c.active === true);
@@ -240,6 +246,7 @@ export class DatabaseStorage implements IStorage {
       active: collaborator.active ?? true,
       isOwner: collaborator.isOwner ?? false,
       avatarUrl: collaborator.avatarUrl ?? "",
+      autoAcceptAppointments: collaborator.autoAcceptAppointments ?? false,
     }).returning();
     return newCollaborator;
   }
@@ -259,6 +266,7 @@ export class DatabaseStorage implements IStorage {
         ...(collaborator.commissionPercent !== undefined && { commissionPercent: collaborator.commissionPercent }),
         ...(collaborator.active !== undefined && { active: collaborator.active }),
         ...(collaborator.avatarUrl !== undefined && { avatarUrl: collaborator.avatarUrl }),
+        ...(collaborator.autoAcceptAppointments !== undefined && { autoAcceptAppointments: collaborator.autoAcceptAppointments }),
       })
       .where(eq(collaborators.id, id))
       .returning();
