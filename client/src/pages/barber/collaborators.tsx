@@ -101,6 +101,8 @@ export default function BarberCollaborators() {
     }
   };
 
+  const isOwner = currentUser?.role === 'barber';
+
   const fetchCollaborators = async () => {
     if (!currentUser?.barbershopId) return;
     
@@ -113,8 +115,17 @@ export default function BarberCollaborators() {
       const collabData = await collabRes.json();
       const summaryDataRes = await summaryRes.json();
       
-      setCollaborators(collabData.collaborators || []);
-      setSummaryData(summaryDataRes.summary || []);
+      let allCollaborators = collabData.collaborators || [];
+      let allSummary = summaryDataRes.summary || [];
+      
+      // If user is a collaborator (not owner), only show their own data
+      if (!isOwner && currentUser.collaboratorId) {
+        allCollaborators = allCollaborators.filter((c: Collaborator) => c.id === currentUser.collaboratorId);
+        allSummary = allSummary.filter((s: CollaboratorSummary) => s.collaboratorId === currentUser.collaboratorId);
+      }
+      
+      setCollaborators(allCollaborators);
+      setSummaryData(allSummary);
     } catch (err) {
       console.error("Error fetching collaborators:", err);
     } finally {
@@ -277,17 +288,23 @@ export default function BarberCollaborators() {
       <div className="space-y-8">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-3xl font-bold tracking-tight text-white font-heading uppercase">Colaboradores</h2>
-            <p className="text-muted-foreground">Gerencie os barbeiros da sua equipe.</p>
+            <h2 className="text-3xl font-bold tracking-tight text-white font-heading uppercase">
+              {isOwner ? "Colaboradores" : "Meu Perfil"}
+            </h2>
+            <p className="text-muted-foreground">
+              {isOwner ? "Gerencie os barbeiros da sua equipe." : "Gerencie seus dados e veja seu desempenho."}
+            </p>
           </div>
           
           <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-            <DialogTrigger asChild>
-              <Button onClick={openNewDialog} className="bg-primary text-primary-foreground" data-testid="button-add-collaborator">
-                <Plus className="h-4 w-4 mr-2" />
-                Adicionar Colaborador
-              </Button>
-            </DialogTrigger>
+            {isOwner && (
+              <DialogTrigger asChild>
+                <Button onClick={openNewDialog} className="bg-primary text-primary-foreground" data-testid="button-add-collaborator">
+                  <Plus className="h-4 w-4 mr-2" />
+                  Adicionar Colaborador
+                </Button>
+              </DialogTrigger>
+            )}
             <DialogContent className="sm:max-w-[425px]">
               <DialogHeader>
                 <DialogTitle>
@@ -362,21 +379,23 @@ export default function BarberCollaborators() {
                   </p>
                 </div>
                 
-                <div className="space-y-2">
-                  <Label htmlFor="commission">Comissão (%)</Label>
-                  <Input
-                    id="commission"
-                    type="number"
-                    min="0"
-                    max="100"
-                    value={formData.commissionPercent}
-                    onChange={(e) => setFormData({ ...formData, commissionPercent: parseInt(e.target.value) || 0 })}
-                    data-testid="input-collaborator-commission"
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    Porcentagem que o colaborador recebe de cada serviço
-                  </p>
-                </div>
+                {isOwner && (
+                  <div className="space-y-2">
+                    <Label htmlFor="commission">Comissão (%)</Label>
+                    <Input
+                      id="commission"
+                      type="number"
+                      min="0"
+                      max="100"
+                      value={formData.commissionPercent}
+                      onChange={(e) => setFormData({ ...formData, commissionPercent: parseInt(e.target.value) || 0 })}
+                      data-testid="input-collaborator-commission"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Porcentagem que o colaborador recebe de cada serviço
+                    </p>
+                  </div>
+                )}
                 
                 <div className="space-y-2">
                   <Label>Foto do Profissional</Label>
@@ -493,15 +512,17 @@ export default function BarberCollaborators() {
                       >
                         <Edit className="h-4 w-4" />
                       </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => handleDelete(collaborator.id)}
-                        className="text-destructive hover:text-destructive"
-                        data-testid={`button-delete-collaborator-${collaborator.id}`}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
+                      {isOwner && !collaborator.isOwner && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleDelete(collaborator.id)}
+                          className="text-destructive hover:text-destructive"
+                          data-testid={`button-delete-collaborator-${collaborator.id}`}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      )}
                     </div>
                   </div>
                 </CardHeader>
