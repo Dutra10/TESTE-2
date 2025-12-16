@@ -24,6 +24,7 @@ export const collaborators = pgTable("collaborators", {
   commissionPercent: integer("commission_percent").default(50),
   active: boolean("active").default(true),
   isOwner: boolean("is_owner").default(false),
+  avatarUrl: text("avatar_url").default(""),
 });
 
 export const barbershops = pgTable("barbershops", {
@@ -123,6 +124,7 @@ export const insertCollaboratorSchema = createInsertSchema(collaborators).pick({
   commissionPercent: true,
   active: true,
   isOwner: true,
+  avatarUrl: true,
 });
 
 export type InsertCollaborator = z.infer<typeof insertCollaboratorSchema>;
