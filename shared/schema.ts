@@ -25,6 +25,7 @@ export const collaborators = pgTable("collaborators", {
   active: boolean("active").default(true),
   isOwner: boolean("is_owner").default(false),
   avatarUrl: text("avatar_url").default(""),
+  autoAcceptAppointments: boolean("auto_accept_appointments").default(false),
 });
 
 export const barbershops = pgTable("barbershops", {

@@ -305,9 +305,14 @@ export async function registerRoutes(
         return res.status(400).json({ error: "barbershopId, clientId and date required" });
       }
       
-      // Check if barbershop has auto-accept enabled
-      const barbershop = await storage.getBarbershop(barbershopId);
-      const initialStatus = barbershop?.autoAcceptBookings ? "confirmed" : "pending";
+      // Check if the COLLABORATOR has auto-accept enabled (each collaborator has their own setting)
+      let initialStatus = "pending";
+      if (collaboratorId) {
+        const collaborator = await storage.getCollaborator(collaboratorId);
+        if (collaborator?.autoAcceptAppointments) {
+          initialStatus = "confirmed";
+        }
+      }
       
       const appointment = await storage.createAppointment({
         barbershopId,
