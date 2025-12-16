@@ -561,7 +561,8 @@ export async function registerRoutes(
         collaborators: activeCollaborators.map(c => ({
           id: c.id,
           name: c.name,
-          slug: c.slug
+          slug: c.slug,
+          avatarUrl: c.avatarUrl || ""
         }))
       });
     } catch (err) {

@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { format, addDays, setHours, setMinutes } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Check, Clock, Calendar as CalendarIcon, Scissors, RefreshCw, User, CheckCircle, Users } from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { Separator } from "@/components/ui/separator";
@@ -494,9 +495,12 @@ export default function BookingPage() {
                       data-testid={`card-collaborator-${collab.id}`}
                     >
                       <CardContent className="p-6 flex flex-col items-center text-center">
-                        <div className="w-20 h-20 rounded-full bg-gradient-to-br from-primary/30 to-primary/10 flex items-center justify-center mb-4 border-2 border-primary/30">
-                          <User className="h-10 w-10 text-primary" />
-                        </div>
+                        <Avatar className="w-20 h-20 mb-4 border-2 border-primary/30">
+                          <AvatarImage src={collab.avatarUrl} alt={collab.name} />
+                          <AvatarFallback className="bg-gradient-to-br from-primary/30 to-primary/10 text-primary text-2xl">
+                            {collab.name?.charAt(0)?.toUpperCase() || <User className="h-10 w-10" />}
+                          </AvatarFallback>
+                        </Avatar>
                         <h3 className="font-heading text-lg font-bold text-white">{collab.name}</h3>
                         <p className="text-sm text-muted-foreground mt-1">Profissional</p>
                       </CardContent>
