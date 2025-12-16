@@ -23,6 +23,7 @@ export const collaborators = pgTable("collaborators", {
   password: text("password").default(""),
   commissionPercent: integer("commission_percent").default(50),
   active: boolean("active").default(true),
+  isOwner: boolean("is_owner").default(false),
 });
 
 export const barbershops = pgTable("barbershops", {
@@ -121,6 +122,7 @@ export const insertCollaboratorSchema = createInsertSchema(collaborators).pick({
   password: true,
   commissionPercent: true,
   active: true,
+  isOwner: true,
 });
 
 export type InsertCollaborator = z.infer<typeof insertCollaboratorSchema>;

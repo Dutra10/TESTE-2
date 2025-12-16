@@ -85,11 +85,13 @@ export default function BarberAgenda() {
     setTimeout(() => setShowNotificationPulse(false), 1000);
   }, []);
 
-  // Filter appointments: collaborators see only their own, owners see all
+  // Filter appointments: 
+  // - Collaborators see only their own appointments (where collaboratorId matches)
+  // - Owners see only appointments WITHOUT a collaborator (collaboratorId is null/undefined)
   const isCollaborator = currentUser?.collaboratorId != null;
   const myAppointments = isCollaborator 
     ? appointments.filter(a => a.collaboratorId === currentUser.collaboratorId)
-    : appointments;
+    : appointments.filter(a => !a.collaboratorId);
 
   // Track new appointments for modal (using filtered appointments)
   useEffect(() => {
