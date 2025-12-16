@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useStore } from "@/lib/store";
 import BarberLayout from "@/components/layout/BarberLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Users, Plus, Trash2, Edit, Phone, Mail, Percent, Link, Copy, Eye, DollarSign, TrendingUp, ArrowRightLeft, Camera } from "lucide-react";
+import { Users, Plus, Trash2, Edit, Phone, Mail, Percent, Link, Copy, Eye, DollarSign, TrendingUp, ArrowRightLeft, Camera, Upload, Loader2 } from "lucide-react";
 
 interface Collaborator {
   id: string;
@@ -62,6 +62,44 @@ export default function BarberCollaborators() {
     commissionPercent: 50,
     avatarUrl: ""
   });
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    
+    setUploading(true);
+    try {
+      const formDataUpload = new FormData();
+      formDataUpload.append("avatar", file);
+      
+      const res = await fetch("/api/upload/avatar", {
+        method: "POST",
+        body: formDataUpload
+      });
+      
+      const data = await res.json();
+      
+      if (!res.ok) {
+        throw new Error(data.error || "Erro ao fazer upload");
+      }
+      
+      setFormData(prev => ({ ...prev, avatarUrl: data.avatarUrl }));
+      toast({
+        title: "Foto enviada!",
+        description: "A foto foi carregada com sucesso."
+      });
+    } catch (err: any) {
+      toast({
+        title: "Erro",
+        description: err.message || "Erro ao fazer upload da foto",
+        variant: "destructive"
+      });
+    } finally {
+      setUploading(false);
+    }
+  };
 
   const fetchCollaborators = async () => {
     if (!currentUser?.barbershopId) return;
@@ -341,25 +379,48 @@ export default function BarberCollaborators() {
                 </div>
                 
                 <div className="space-y-2">
-                  <Label htmlFor="avatarUrl">Foto do Profissional (URL)</Label>
+                  <Label>Foto do Profissional</Label>
                   <div className="flex items-center gap-3">
-                    <Avatar className="h-12 w-12">
+                    <Avatar className="h-16 w-16 border-2 border-primary/30">
                       <AvatarImage src={formData.avatarUrl} alt={formData.name} />
                       <AvatarFallback className="bg-primary/20 text-primary">
-                        {formData.name ? formData.name.charAt(0).toUpperCase() : <Camera className="h-5 w-5" />}
+                        {formData.name ? formData.name.charAt(0).toUpperCase() : <Camera className="h-6 w-6" />}
                       </AvatarFallback>
                     </Avatar>
-                    <Input
-                      id="avatarUrl"
-                      value={formData.avatarUrl}
-                      onChange={(e) => setFormData({ ...formData, avatarUrl: e.target.value })}
-                      placeholder="https://exemplo.com/foto.jpg"
-                      data-testid="input-collaborator-avatar"
-                    />
+                    <div className="flex-1 space-y-2">
+                      <input
+                        type="file"
+                        ref={fileInputRef}
+                        onChange={handleFileUpload}
+                        accept="image/jpeg,image/png,image/gif,image/webp"
+                        className="hidden"
+                        data-testid="input-collaborator-avatar-file"
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => fileInputRef.current?.click()}
+                        disabled={uploading}
+                        className="w-full"
+                        data-testid="button-upload-avatar"
+                      >
+                        {uploading ? (
+                          <>
+                            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                            Enviando...
+                          </>
+                        ) : (
+                          <>
+                            <Upload className="h-4 w-4 mr-2" />
+                            {formData.avatarUrl ? "Trocar Foto" : "Escolher Foto"}
+                          </>
+                        )}
+                      </Button>
+                      <p className="text-xs text-muted-foreground">
+                        JPG, PNG, GIF ou WebP (máx. 5MB)
+                      </p>
+                    </div>
                   </div>
-                  <p className="text-xs text-muted-foreground">
-                    Cole a URL de uma foto do profissional
-                  </p>
                 </div>
                 
                 <div className="flex gap-2 pt-4">
