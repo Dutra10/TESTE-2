@@ -495,14 +495,17 @@ export async function registerRoutes(
   // POST /api/services - Create new service
   app.post("/api/services", async (req, res) => {
     try {
-      const { barbershopId, name, price, durationMinutes, description } = req.body;
+      const { barbershopId, collaboratorId, name, price, durationMinutes, description } = req.body;
       
       if (!barbershopId || !name) {
         return res.status(400).json({ error: "barbershopId and name required" });
       }
       
+      console.log(`📝 Creating service: ${name} for collaboratorId: ${collaboratorId || 'owner'}`);
+      
       const newService = await storage.createService({
         barbershopId,
+        collaboratorId: collaboratorId || null,
         name,
         price: price || 0,
         durationMinutes: durationMinutes || 30,
