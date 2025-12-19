@@ -247,6 +247,7 @@ export class DatabaseStorage implements IStorage {
       isOwner: collaborator.isOwner ?? false,
       avatarUrl: collaborator.avatarUrl ?? "",
       autoAcceptAppointments: collaborator.autoAcceptAppointments ?? false,
+      workingHours: collaborator.workingHours ?? {},
     }).returning();
     return newCollaborator;
   }
@@ -267,6 +268,7 @@ export class DatabaseStorage implements IStorage {
         ...(collaborator.active !== undefined && { active: collaborator.active }),
         ...(collaborator.avatarUrl !== undefined && { avatarUrl: collaborator.avatarUrl }),
         ...(collaborator.autoAcceptAppointments !== undefined && { autoAcceptAppointments: collaborator.autoAcceptAppointments }),
+        ...(collaborator.workingHours !== undefined && { workingHours: collaborator.workingHours }),
       })
       .where(eq(collaborators.id, id))
       .returning();

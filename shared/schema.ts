@@ -26,6 +26,7 @@ export const collaborators = pgTable("collaborators", {
   isOwner: boolean("is_owner").default(false),
   avatarUrl: text("avatar_url").default(""),
   autoAcceptAppointments: boolean("auto_accept_appointments").default(false),
+  workingHours: json("working_hours").default({}),
 });
 
 export const barbershops = pgTable("barbershops", {
@@ -127,6 +128,7 @@ export const insertCollaboratorSchema = createInsertSchema(collaborators).pick({
   isOwner: true,
   avatarUrl: true,
   autoAcceptAppointments: true,
+  workingHours: true,
 });
 
 export type InsertCollaborator = z.infer<typeof insertCollaboratorSchema>;
