@@ -169,13 +169,18 @@ export default function BarberCollaborators() {
       
       const method = editingCollaborator ? "PUT" : "POST";
       
+      // Only send password if it's a new collaborator or if password was explicitly changed
+      const dataToSend = {
+        barbershopId: currentUser.barbershopId,
+        ...formData,
+        // Don't send password on edit unless user typed a new one
+        password: editingCollaborator && !formData.password ? undefined : formData.password
+      };
+      
       const res = await fetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          barbershopId: currentUser.barbershopId,
-          ...formData
-        })
+        body: JSON.stringify(dataToSend)
       });
       
       const data = await res.json();
