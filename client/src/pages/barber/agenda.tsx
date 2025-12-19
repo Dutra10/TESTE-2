@@ -27,7 +27,7 @@ import {
 } from "@/components/ui/dialog";
 import { format, parseISO, isToday, isTomorrow, isPast } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { MoreHorizontal, Check, X, Clock, CheckCircle2, Bell, Settings } from "lucide-react";
+import { MoreHorizontal, Check, X, CheckCircle2, Bell } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
@@ -46,50 +46,19 @@ export default function BarberAgenda() {
   const [newNotificationAppointments, setNewNotificationAppointments] = useState<string[]>([]);
   const [myAutoAccept, setMyAutoAccept] = useState(false);
   const [isUpdatingAutoAccept, setIsUpdatingAutoAccept] = useState(false);
-  
-  // Working hours state for the collaborator
-  const defaultWorkingHours = {
-    monday: { enabled: true, start: "09:00", end: "18:00" },
-    tuesday: { enabled: true, start: "09:00", end: "18:00" },
-    wednesday: { enabled: true, start: "09:00", end: "18:00" },
-    thursday: { enabled: true, start: "09:00", end: "18:00" },
-    friday: { enabled: true, start: "09:00", end: "18:00" },
-    saturday: { enabled: false, start: "09:00", end: "14:00" },
-    sunday: { enabled: false, start: "09:00", end: "14:00" },
-    slotDuration: 30,
-  };
-  const [myWorkingHours, setMyWorkingHours] = useState<any>(defaultWorkingHours);
-  const [isSavingHours, setIsSavingHours] = useState(false);
-  const [hoursSaved, setHoursSaved] = useState(false);
 
-  // Load the logged-in collaborator's settings (auto-accept and working hours)
+  // Load the logged-in collaborator's auto-accept setting
   useEffect(() => {
     if (currentUser?.collaboratorId && currentUser?.barbershopId) {
-      // First load barbershop hours as fallback, then collaborator hours
-      Promise.all([
-        fetch(`/api/barbershops/${currentUser.barbershopId}`).then(r => r.json()),
-        fetch(`/api/collaborators?barbershopId=${currentUser.barbershopId}`).then(r => r.json())
-      ]).then(([shopData, collabData]) => {
-        const shopHours = shopData.barbershop?.workingHours || {};
-        const myCollab = collabData.collaborators?.find((c: any) => c.id === currentUser.collaboratorId);
-        
-        if (myCollab) {
-          setMyAutoAccept(myCollab.autoAcceptAppointments || false);
-          
-          // Check if collaborator has their own hours configured
-          const hasOwnHours = myCollab.workingHours && 
-            Object.keys(myCollab.workingHours).length > 0 &&
-            (myCollab.workingHours.monday || myCollab.workingHours.tuesday);
-          
-          if (hasOwnHours) {
-            // Use collaborator's own hours
-            setMyWorkingHours({ ...defaultWorkingHours, ...myCollab.workingHours });
-          } else if (Object.keys(shopHours).length > 0) {
-            // Initialize with barbershop hours as starting point
-            setMyWorkingHours({ ...defaultWorkingHours, ...shopHours });
+      fetch(`/api/collaborators?barbershopId=${currentUser.barbershopId}`)
+        .then(r => r.json())
+        .then(data => {
+          const myCollab = data.collaborators?.find((c: any) => c.id === currentUser.collaboratorId);
+          if (myCollab) {
+            setMyAutoAccept(myCollab.autoAcceptAppointments || false);
           }
-        }
-      }).catch(err => console.error('Error fetching settings:', err));
+        })
+        .catch(err => console.error('Error fetching collaborator:', err));
     }
   }, [currentUser?.collaboratorId, currentUser?.barbershopId]);
 
@@ -114,52 +83,6 @@ export default function BarberAgenda() {
     } finally {
       setIsUpdatingAutoAccept(false);
     }
-  };
-
-  // Save working hours for this collaborator
-  const handleSaveWorkingHours = async () => {
-    if (!currentUser?.collaboratorId || !currentUser?.barbershopId) return;
-    setIsSavingHours(true);
-    setHoursSaved(false);
-    try {
-      const res = await fetch(`/api/collaborators/${currentUser.collaboratorId}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ 
-          barbershopId: currentUser.barbershopId,
-          workingHours: myWorkingHours 
-        })
-      });
-      if (res.ok) {
-        setHoursSaved(true);
-        setTimeout(() => setHoursSaved(false), 3000);
-      }
-    } catch (err) {
-      console.error('Error saving working hours:', err);
-    } finally {
-      setIsSavingHours(false);
-    }
-  };
-
-  // Update a specific day's working hours
-  const updateDayHours = (day: string, field: string, value: any) => {
-    setMyWorkingHours((prev: any) => ({
-      ...prev,
-      [day]: {
-        ...prev[day],
-        [field]: value
-      }
-    }));
-  };
-
-  const dayLabels: Record<string, string> = {
-    monday: "Segunda-feira",
-    tuesday: "Terça-feira",
-    wednesday: "Quarta-feira",
-    thursday: "Quinta-feira",
-    friday: "Sexta-feira",
-    saturday: "Sábado",
-    sunday: "Domingo",
   };
 
   const handleNewAppointment = useCallback(() => {
@@ -359,12 +282,6 @@ export default function BarberAgenda() {
               )}
             </TabsTrigger>
             <TabsTrigger value="history">Histórico</TabsTrigger>
-            {currentUser?.collaboratorId && (
-              <TabsTrigger value="my-hours" className="gap-2">
-                <Settings className="h-4 w-4" />
-                Meus Horários
-              </TabsTrigger>
-            )}
           </TabsList>
 
           <TabsContent value="upcoming">
@@ -473,111 +390,6 @@ export default function BarberAgenda() {
               </CardContent>
             </Card>
           </TabsContent>
-
-          {/* Working Hours Tab - Individual collaborator schedule */}
-          {currentUser?.collaboratorId && (
-            <TabsContent value="my-hours">
-              <Card className="bg-card/50 border-white/5">
-                <CardHeader>
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <CardTitle className="flex items-center gap-2">
-                        <Clock className="h-5 w-5 text-amber-500" />
-                        Meus Horários de Trabalho
-                      </CardTitle>
-                      <p className="text-sm text-muted-foreground mt-1">
-                        Configure os dias e horários em que você está disponível para atendimento
-                      </p>
-                    </div>
-                    <Button 
-                      onClick={handleSaveWorkingHours} 
-                      disabled={isSavingHours}
-                      className="bg-green-600 hover:bg-green-700"
-                      data-testid="button-save-working-hours"
-                    >
-                      {isSavingHours ? 'Salvando...' : hoursSaved ? 'Salvo!' : 'Salvar Horários'}
-                    </Button>
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  {/* Slot Duration */}
-                  <div className="flex items-center gap-4 p-4 bg-white/5 rounded-lg border border-white/10">
-                    <Label className="text-sm font-medium whitespace-nowrap">Duração do slot:</Label>
-                    <select
-                      value={myWorkingHours.slotDuration || 30}
-                      onChange={(e) => setMyWorkingHours((prev: any) => ({ ...prev, slotDuration: parseInt(e.target.value) }))}
-                      className="bg-background border border-white/20 rounded-md px-3 py-2 text-sm"
-                      data-testid="select-slot-duration"
-                    >
-                      <option value={15}>15 minutos</option>
-                      <option value={30}>30 minutos</option>
-                      <option value={45}>45 minutos</option>
-                      <option value={60}>60 minutos</option>
-                    </select>
-                    <span className="text-xs text-muted-foreground">Tempo entre cada horário disponível</span>
-                  </div>
-
-                  {/* Days of the week */}
-                  <div className="space-y-3">
-                    {Object.entries(dayLabels).map(([day, label]) => (
-                      <div 
-                        key={day} 
-                        className={`flex items-center gap-4 p-4 rounded-lg border transition-colors ${
-                          myWorkingHours[day]?.enabled 
-                            ? 'bg-green-500/10 border-green-500/30' 
-                            : 'bg-white/5 border-white/10'
-                        }`}
-                      >
-                        <Checkbox
-                          id={`day-${day}`}
-                          checked={myWorkingHours[day]?.enabled || false}
-                          onCheckedChange={(checked) => updateDayHours(day, 'enabled', checked)}
-                          data-testid={`checkbox-day-${day}`}
-                        />
-                        <Label 
-                          htmlFor={`day-${day}`} 
-                          className={`w-32 font-medium ${myWorkingHours[day]?.enabled ? 'text-white' : 'text-muted-foreground'}`}
-                        >
-                          {label}
-                        </Label>
-                        
-                        {myWorkingHours[day]?.enabled && (
-                          <div className="flex items-center gap-2 flex-1">
-                            <Label className="text-xs text-muted-foreground">Das</Label>
-                            <Input
-                              type="time"
-                              value={myWorkingHours[day]?.start || "09:00"}
-                              onChange={(e) => updateDayHours(day, 'start', e.target.value)}
-                              className="w-28 bg-background border-white/20"
-                              data-testid={`input-start-${day}`}
-                            />
-                            <Label className="text-xs text-muted-foreground">às</Label>
-                            <Input
-                              type="time"
-                              value={myWorkingHours[day]?.end || "18:00"}
-                              onChange={(e) => updateDayHours(day, 'end', e.target.value)}
-                              className="w-28 bg-background border-white/20"
-                              data-testid={`input-end-${day}`}
-                            />
-                          </div>
-                        )}
-                        
-                        {!myWorkingHours[day]?.enabled && (
-                          <span className="text-sm text-muted-foreground italic">Não trabalho</span>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-
-                  {hoursSaved && (
-                    <div className="p-3 bg-green-500/20 border border-green-500/30 rounded-lg text-center">
-                      <p className="text-green-400 font-medium">Horários salvos com sucesso!</p>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            </TabsContent>
-          )}
         </Tabs>
 
         {/* Notification Modal - All Pending Appointments */}
