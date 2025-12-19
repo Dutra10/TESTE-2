@@ -246,29 +246,27 @@ export default function BookingPage() {
   const [date, setDate] = useState<Date | undefined>(new Date());
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
 
-  // Generate time slots: use collaborator's hours if configured, otherwise use barbershop hours
+  // Generate time slots: use ONLY the collaborator's hours (no fallback)
   const generateTimeSlots = () => {
-    if (!date) return [];
+    if (!date || !collaborator) return [];
     
-    // Check if collaborator has their own hours configured
+    // Use ONLY collaborator's hours - each barber has their own schedule
     const collabHours = collaborator?.workingHours;
     const hasCollabHours = collabHours && Object.keys(collabHours).length > 0 && 
       (collabHours.monday || collabHours.tuesday || collabHours.wednesday || 
        collabHours.thursday || collabHours.friday || collabHours.saturday || collabHours.sunday);
     
-    // Use collaborator hours if available, otherwise fallback to barbershop hours
-    const workingHours = hasCollabHours ? collabHours : shop?.workingHours;
-    
-    if (!workingHours) return [];
+    // If collaborator has no hours configured, return empty
+    if (!hasCollabHours) return [];
     
     const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
-    const dayKey = dayNames[date.getDay()] as keyof typeof workingHours;
-    const dayHours = workingHours[dayKey] as { enabled?: boolean; start?: string; end?: string } | undefined;
+    const dayKey = dayNames[date.getDay()] as keyof typeof collabHours;
+    const dayHours = collabHours[dayKey] as { enabled?: boolean; start?: string; end?: string } | undefined;
     
     if (!dayHours?.enabled) return [];
     
     const slots = [];
-    const slotDuration = (workingHours as any).slotDuration || 30;
+    const slotDuration = (collabHours as any).slotDuration || 30;
     const [startHour, startMin] = (dayHours.start || "09:00").split(':').map(Number);
     const [endHour, endMin] = (dayHours.end || "18:00").split(':').map(Number);
     
