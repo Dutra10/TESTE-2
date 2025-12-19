@@ -42,6 +42,46 @@ export default function BarberAgenda() {
   const [lastNewAppointment, setLastNewAppointment] = useState<any>(null);
   const [previousAppointmentsCount, setPreviousAppointmentsCount] = useState(0);
   const [newNotificationAppointments, setNewNotificationAppointments] = useState<string[]>([]);
+  const [myAutoAccept, setMyAutoAccept] = useState(false);
+  const [isUpdatingAutoAccept, setIsUpdatingAutoAccept] = useState(false);
+
+  // Load the logged-in collaborator's auto-accept setting
+  useEffect(() => {
+    if (currentUser?.collaboratorId) {
+      fetch(`/api/collaborators?barbershopId=${currentUser.barbershopId}`)
+        .then(res => res.json())
+        .then(data => {
+          const myCollab = data.collaborators?.find((c: any) => c.id === currentUser.collaboratorId);
+          if (myCollab) {
+            setMyAutoAccept(myCollab.autoAcceptAppointments || false);
+          }
+        })
+        .catch(err => console.error('Error fetching collaborator:', err));
+    }
+  }, [currentUser?.collaboratorId, currentUser?.barbershopId]);
+
+  // Toggle MY auto-accept setting (individual collaborator)
+  const handleMyAutoAcceptToggle = async (checked: boolean) => {
+    if (!currentUser?.collaboratorId || !currentUser?.barbershopId) return;
+    setIsUpdatingAutoAccept(true);
+    try {
+      const res = await fetch(`/api/collaborators/${currentUser.collaboratorId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          barbershopId: currentUser.barbershopId,
+          autoAcceptAppointments: checked 
+        })
+      });
+      if (res.ok) {
+        setMyAutoAccept(checked);
+      }
+    } catch (err) {
+      console.error('Error updating auto-accept:', err);
+    } finally {
+      setIsUpdatingAutoAccept(false);
+    }
+  };
 
   const handleNewAppointment = useCallback(() => {
     // Trigger a re-render by updating counter
@@ -191,6 +231,25 @@ export default function BarberAgenda() {
           </div>
           
           <div className="flex items-center gap-6">
+            {/* Auto-accept toggle for MY appointments (individual collaborator setting) */}
+            {currentUser?.collaboratorId && (
+              <div className="flex items-center gap-3 bg-card/50 border border-white/10 rounded-lg px-4 py-2">
+                <Label htmlFor="my-auto-accept" className="text-sm text-muted-foreground whitespace-nowrap">
+                  Aceitar automaticamente
+                </Label>
+                <Switch
+                  id="my-auto-accept"
+                  data-testid="switch-my-auto-accept"
+                  checked={myAutoAccept}
+                  onCheckedChange={handleMyAutoAcceptToggle}
+                  disabled={isUpdatingAutoAccept}
+                />
+                <span className={`text-xs font-medium ${myAutoAccept ? 'text-green-400' : 'text-yellow-400'}`}>
+                  {myAutoAccept ? 'ATIVO' : 'INATIVO'}
+                </span>
+              </div>
+            )}
+            
             {/* Notification Bell */}
             <button
               onClick={() => setShowNotificationModal(true)}
