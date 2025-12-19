@@ -567,7 +567,8 @@ export async function registerRoutes(
           id: c.id,
           name: c.name,
           slug: c.slug,
-          avatarUrl: c.avatarUrl || ""
+          avatarUrl: c.avatarUrl || "",
+          workingHours: c.workingHours || {}
         }))
       });
     } catch (err) {
@@ -853,7 +854,9 @@ export async function registerRoutes(
           id: collaborator.id,
           barbershopId: collaborator.barbershopId,
           name: collaborator.name,
-          slug: collaborator.slug
+          slug: collaborator.slug,
+          avatarUrl: collaborator.avatarUrl || "",
+          workingHours: collaborator.workingHours || {}
         },
         barbershop: barbershop
       });
@@ -908,7 +911,7 @@ export async function registerRoutes(
   app.put("/api/collaborators/:id", async (req, res) => {
     try {
       const { id } = req.params;
-      const { barbershopId, name, slug, phone, email, password, commissionPercent, active, avatarUrl, autoAcceptAppointments } = req.body;
+      const { barbershopId, name, slug, phone, email, password, commissionPercent, active, avatarUrl, autoAcceptAppointments, workingHours } = req.body;
       
       if (!barbershopId) {
         return res.status(400).json({ error: "barbershopId required" });
@@ -923,7 +926,8 @@ export async function registerRoutes(
         commissionPercent,
         active,
         avatarUrl,
-        autoAcceptAppointments
+        autoAcceptAppointments,
+        ...(workingHours !== undefined && { workingHours }),
       });
       
       if (!collaborator) {
