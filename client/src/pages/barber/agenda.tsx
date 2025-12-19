@@ -64,19 +64,32 @@ export default function BarberAgenda() {
 
   // Load the logged-in collaborator's settings (auto-accept and working hours)
   useEffect(() => {
-    if (currentUser?.collaboratorId) {
-      fetch(`/api/collaborators?barbershopId=${currentUser.barbershopId}`)
-        .then(res => res.json())
-        .then(data => {
-          const myCollab = data.collaborators?.find((c: any) => c.id === currentUser.collaboratorId);
-          if (myCollab) {
-            setMyAutoAccept(myCollab.autoAcceptAppointments || false);
-            if (myCollab.workingHours && Object.keys(myCollab.workingHours).length > 0) {
-              setMyWorkingHours({ ...defaultWorkingHours, ...myCollab.workingHours });
-            }
+    if (currentUser?.collaboratorId && currentUser?.barbershopId) {
+      // First load barbershop hours as fallback, then collaborator hours
+      Promise.all([
+        fetch(`/api/barbershops/${currentUser.barbershopId}`).then(r => r.json()),
+        fetch(`/api/collaborators?barbershopId=${currentUser.barbershopId}`).then(r => r.json())
+      ]).then(([shopData, collabData]) => {
+        const shopHours = shopData.barbershop?.workingHours || {};
+        const myCollab = collabData.collaborators?.find((c: any) => c.id === currentUser.collaboratorId);
+        
+        if (myCollab) {
+          setMyAutoAccept(myCollab.autoAcceptAppointments || false);
+          
+          // Check if collaborator has their own hours configured
+          const hasOwnHours = myCollab.workingHours && 
+            Object.keys(myCollab.workingHours).length > 0 &&
+            (myCollab.workingHours.monday || myCollab.workingHours.tuesday);
+          
+          if (hasOwnHours) {
+            // Use collaborator's own hours
+            setMyWorkingHours({ ...defaultWorkingHours, ...myCollab.workingHours });
+          } else if (Object.keys(shopHours).length > 0) {
+            // Initialize with barbershop hours as starting point
+            setMyWorkingHours({ ...defaultWorkingHours, ...shopHours });
           }
-        })
-        .catch(err => console.error('Error fetching collaborator:', err));
+        }
+      }).catch(err => console.error('Error fetching settings:', err));
     }
   }, [currentUser?.collaboratorId, currentUser?.barbershopId]);
 

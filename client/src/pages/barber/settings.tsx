@@ -143,8 +143,13 @@ export default function BarberSettings() {
 
         <Card className="bg-card/50 border-white/5">
           <CardHeader>
-            <CardTitle>Horários de Funcionamento</CardTitle>
-            <CardDescription>Configure os dias, horários e intervalo de agendamentos.</CardDescription>
+            <CardTitle>Horários Padrão da Barbearia</CardTitle>
+            <CardDescription>
+              Estes são os horários padrão da barbearia. 
+              <span className="block mt-1 text-yellow-400 font-medium">
+                Cada barbeiro pode configurar seus próprios horários na página Agenda → aba "Meus Horários".
+              </span>
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSave} className="space-y-4">

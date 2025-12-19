@@ -246,35 +246,62 @@ export default function BookingPage() {
   const [date, setDate] = useState<Date | undefined>(new Date());
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
 
-  // Generate time slots from collaborator's hours (or barbershop hours as fallback), excluding booked slots
+  // Generate time slots from collaborator's hours ONLY (each barber has their own schedule)
   const generateTimeSlots = () => {
     if (!date) return [];
     
-    // Prioritize collaborator's working hours, fallback to barbershop hours
+    // Use ONLY the selected collaborator's working hours
     const collabHours = collaborator?.workingHours;
-    const shopHours = shop?.workingHours;
     
     // Check if collaborator has their own hours configured
     const hasCollabHours = collabHours && Object.keys(collabHours).length > 0 && 
       (collabHours.monday || collabHours.tuesday || collabHours.wednesday || 
        collabHours.thursday || collabHours.friday || collabHours.saturday || collabHours.sunday);
     
-    const workingHours = hasCollabHours ? collabHours : shopHours;
-    
-    if (!workingHours) return [];
+    // If collaborator has no hours configured, return empty (they need to configure)
+    if (!hasCollabHours) {
+      // Fallback to shop hours only if no collaborator is selected
+      if (!collaborator && shop?.workingHours) {
+        const shopHours = shop.workingHours;
+        const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+        const dayKey = dayNames[date.getDay()] as keyof typeof shopHours;
+        const dayHours = shopHours[dayKey] as { enabled?: boolean; start?: string; end?: string } | undefined;
+        
+        if (!dayHours?.enabled) return [];
+        
+        const slots = [];
+        const slotDuration = (shopHours as any).slotDuration || 60;
+        const [startHour, startMin] = (dayHours.start || "09:00").split(':').map(Number);
+        const [endHour, endMin] = (dayHours.end || "18:00").split(':').map(Number);
+        
+        let currentMinutes = startHour * 60 + startMin;
+        const endMinutes = endHour * 60 + endMin;
+        
+        while (currentMinutes <= endMinutes) {
+          const hours = Math.floor(currentMinutes / 60);
+          const minutes = currentMinutes % 60;
+          const timeSlot = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+          if (!bookedSlots.includes(timeSlot)) {
+            slots.push(timeSlot);
+          }
+          currentMinutes += slotDuration;
+        }
+        return slots;
+      }
+      return [];
+    }
     
     const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
-    const dayKey = dayNames[date.getDay()] as keyof typeof workingHours;
-    const dayHours = workingHours[dayKey] as { enabled?: boolean; start?: string; end?: string } | undefined;
+    const dayKey = dayNames[date.getDay()] as keyof typeof collabHours;
+    const dayHours = collabHours[dayKey] as { enabled?: boolean; start?: string; end?: string } | undefined;
     
     if (!dayHours?.enabled) return [];
     
     const slots = [];
-    const slotDuration = (workingHours as any).slotDuration || 60; // Default to 1 hour
+    const slotDuration = (collabHours as any).slotDuration || 60;
     const [startHour, startMin] = (dayHours.start || "09:00").split(':').map(Number);
     const [endHour, endMin] = (dayHours.end || "18:00").split(':').map(Number);
     
-    // Convert to minutes for easier calculation
     let currentMinutes = startHour * 60 + startMin;
     const endMinutes = endHour * 60 + endMin;
     
@@ -283,7 +310,6 @@ export default function BookingPage() {
       const minutes = currentMinutes % 60;
       const timeSlot = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
       
-      // Only add if not already booked
       if (!bookedSlots.includes(timeSlot)) {
         slots.push(timeSlot);
       }
