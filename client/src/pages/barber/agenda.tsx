@@ -42,40 +42,6 @@ export default function BarberAgenda() {
   const [lastNewAppointment, setLastNewAppointment] = useState<any>(null);
   const [previousAppointmentsCount, setPreviousAppointmentsCount] = useState(0);
   const [newNotificationAppointments, setNewNotificationAppointments] = useState<string[]>([]);
-  const [autoAcceptBookings, setAutoAcceptBookings] = useState(false);
-  const [isUpdatingAutoAccept, setIsUpdatingAutoAccept] = useState(false);
-
-  useEffect(() => {
-    if (currentUser?.barbershopId) {
-      fetch(`/api/barbershops/${currentUser.barbershopId}`)
-        .then(res => res.json())
-        .then(data => {
-          if (data.barbershop) {
-            setAutoAcceptBookings(data.barbershop.autoAcceptBookings || false);
-          }
-        })
-        .catch(err => console.error('Error fetching barbershop:', err));
-    }
-  }, [currentUser?.barbershopId]);
-
-  const handleAutoAcceptToggle = async (checked: boolean) => {
-    if (!currentUser?.barbershopId) return;
-    setIsUpdatingAutoAccept(true);
-    try {
-      const res = await fetch(`/api/barbershops/${currentUser.barbershopId}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ autoAcceptBookings: checked })
-      });
-      if (res.ok) {
-        setAutoAcceptBookings(checked);
-      }
-    } catch (err) {
-      console.error('Error updating auto-accept:', err);
-    } finally {
-      setIsUpdatingAutoAccept(false);
-    }
-  };
 
   const handleNewAppointment = useCallback(() => {
     // Trigger a re-render by updating counter
@@ -225,22 +191,6 @@ export default function BarberAgenda() {
           </div>
           
           <div className="flex items-center gap-6">
-            <div className="flex items-center gap-3 bg-card/50 border border-white/10 rounded-lg px-4 py-2">
-              <Label htmlFor="auto-accept" className="text-sm text-muted-foreground whitespace-nowrap">
-                Aceitar automaticamente
-              </Label>
-              <Switch
-                id="auto-accept"
-                data-testid="switch-auto-accept"
-                checked={autoAcceptBookings}
-                onCheckedChange={handleAutoAcceptToggle}
-                disabled={isUpdatingAutoAccept}
-              />
-              <span className={`text-xs font-medium ${autoAcceptBookings ? 'text-green-400' : 'text-yellow-400'}`}>
-                {autoAcceptBookings ? 'ATIVO' : 'INATIVO'}
-              </span>
-            </div>
-            
             {/* Notification Bell */}
             <button
               onClick={() => setShowNotificationModal(true)}
